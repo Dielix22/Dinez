@@ -1,4 +1,4 @@
-package com.adres.urgencias.turn.presentation;
+package com.adres.urgencias.presentation.turn;
 
 /**
  * Body of {@code POST /api/tickets}: the identification data Registration would give and the
