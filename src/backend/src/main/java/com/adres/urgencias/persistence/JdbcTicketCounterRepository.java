@@ -1,4 +1,4 @@
-package com.adres.urgencias.turn.persistence;
+package com.adres.urgencias.persistence;
 
 import com.adres.urgencias.shared.domain.TriageLevel;
 import com.adres.urgencias.turn.domain.TicketCounterRepository;
