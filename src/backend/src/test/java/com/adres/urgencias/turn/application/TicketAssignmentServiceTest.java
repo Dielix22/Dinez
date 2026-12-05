@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.adres.urgencias.turn.domain.TicketAssigner;
 import com.adres.urgencias.queue.domain.PriorityQueueManager;
 import com.adres.urgencias.shared.domain.DuplicatePatientException;
 import com.adres.urgencias.shared.domain.InvalidDataException;
@@ -14,6 +15,8 @@ import com.adres.urgencias.testsupport.InMemoryTicketCounterRepository;
 import com.adres.urgencias.testsupport.InMemoryTicketRepository;
 import com.adres.urgencias.testsupport.InMemoryWaitLimitRepository;
 import com.adres.urgencias.turn.domain.Patient;
+import com.adres.urgencias.turn.domain.Patient;
+import com.adres.urgencias.turn.domain.PatientRepository;
 import com.adres.urgencias.turn.domain.TicketAssigner;
 import com.adres.urgencias.wait.domain.WaitTimeManager;
 import java.time.Clock;

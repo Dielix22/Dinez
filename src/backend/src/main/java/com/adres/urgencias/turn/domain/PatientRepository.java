@@ -1,6 +1,5 @@
-package com.adres.urgencias.turn.application;
+package com.adres.urgencias.turn.domain;
 
-import com.adres.urgencias.turn.domain.Patient;
 
 /** Storage of the patients known by the ticket module (table {@code patient}). */
 public interface PatientRepository {

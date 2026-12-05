@@ -1,4 +1,4 @@
-package com.adres.urgencias.wait.persistence;
+package com.adres.urgencias.persistence;
 
 import com.adres.urgencias.shared.domain.TriageLevel;
 import com.adres.urgencias.wait.domain.WaitLimitRepository;

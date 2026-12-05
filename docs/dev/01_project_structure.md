@@ -32,9 +32,10 @@ Dinez/
 │   └── workflows/                    # CI definition (build + tests on every PR) and deployment
 ├── infra/                            # Dockerfile and docker compose for production
 ├── src/
-│   ├── backend/                      # Java application
-│   │   ├── ...                       #   application code
-│   │   └── tests/                    #   back-end tests
+│   ├── backend/                      # Java application (Spring Boot, Maven)
+│   │   ├── src/main/java/            #   application code (package layout: §2.1)
+│   │   ├── src/main/resources/       #   configuration and Flyway migrations
+│   │   └── src/test/java/            #   back-end tests (Maven convention)
 │   └── frontend/                     # React + TypeScript application (Vite)
 │       ├── src/                      #   application code
 │       │   ├── pages/                #     one component per screen
@@ -60,6 +61,32 @@ Dinez/
 ├── .gitignore
 └── README.md                         # what it is, how to run, how to test, AI-use disclosure
 ```
+### 2.1 Back-end package layout
+
+The Java code lives under `com.adres.urgencias`. Each design component group is a module; the repository adapters are the only code outside the modules that talks to the database.
+
+```text
+com.adres.urgencias/
+├── <module>/                 # turn, queue, wait: one per group of components of the design
+│   ├── domain/               #   entities, domain services and the PORTS
+│   │                         #   (repository interfaces). No framework imports.
+│   ├── application/          #   use-case orchestration (services, transactions)
+│   └── presentation/         #   controllers and DTOs of that module
+├── persistence/              # ALL repository adapters (Jdbc*): the only place
+│                             #   that talks to the database
+├── shared/domain/            # types used by several modules (Ticket, TriageLevel, exceptions)
+├── presentation/             # cross-module web concerns (error handler, error format)
+└── config/                   # framework configuration
+```
+
+Rules:
+
+1. **Ports** (`*Repository` interfaces) live in `<module>/domain`, next to the domain classes that use them.
+2. **Adapters** (`Jdbc*` classes) live only in `persistence/`. SQL is written nowhere else.
+3. Dependencies go from `persistence` to `domain`, never the other way. Domain code never imports `persistence` (see [03 Coding Conventions §5.2](03_coding_conventions.md)).
+4. The tests mirror these packages under `src/test/java`.
+
+The reasons are in [ADR-0008](decisiones/ADR-0008-persistence-package-layout.md).
 
 Rules:
 

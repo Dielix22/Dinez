@@ -1,6 +1,6 @@
-package com.adres.urgencias.turn.persistence;
+package com.adres.urgencias.persistence;
 
-import com.adres.urgencias.turn.application.PatientRepository;
+import com.adres.urgencias.turn.domain.PatientRepository;
 import com.adres.urgencias.turn.domain.Patient;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
