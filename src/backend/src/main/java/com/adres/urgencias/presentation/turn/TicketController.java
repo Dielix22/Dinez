@@ -1,4 +1,4 @@
-package com.adres.urgencias.turn.presentation;
+package com.adres.urgencias.presentation.turn;
 
 import com.adres.urgencias.turn.application.TicketAssignmentResult;
 import com.adres.urgencias.turn.application.TicketAssignmentService;
