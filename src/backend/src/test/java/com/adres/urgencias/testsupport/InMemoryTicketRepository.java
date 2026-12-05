@@ -1,6 +1,6 @@
 package com.adres.urgencias.testsupport;
 
-import com.adres.urgencias.queue.domain.TicketRepository;
+import com.adres.urgencias.persistence.queue.repository.TicketRepository;
 import com.adres.urgencias.shared.domain.Ticket;
 import com.adres.urgencias.shared.domain.TriageLevel;
 import java.util.ArrayList;

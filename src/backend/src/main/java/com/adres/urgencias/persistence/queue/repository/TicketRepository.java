@@ -1,4 +1,4 @@
-package com.adres.urgencias.queue.domain;
+package com.adres.urgencias.persistence.queue.repository;
 
 import com.adres.urgencias.shared.domain.Ticket;
 import com.adres.urgencias.shared.domain.TriageLevel;

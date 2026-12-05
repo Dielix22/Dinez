@@ -1,9 +1,8 @@
 package com.adres.urgencias.service.wait;
 
+import com.adres.urgencias.persistence.wait.repository.WaitLimitRepository;
 import com.adres.urgencias.shared.domain.InvalidDataException;
 import com.adres.urgencias.shared.domain.TriageLevel;
-import com.adres.urgencias.wait.domain.WaitLimitRepository;
-
 import java.time.Duration;
 
 /**

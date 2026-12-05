@@ -1,4 +1,4 @@
-package com.adres.urgencias.wait.domain;
+package com.adres.urgencias.persistence.wait.repository;
 
 import com.adres.urgencias.shared.domain.TriageLevel;
 import java.time.Duration;

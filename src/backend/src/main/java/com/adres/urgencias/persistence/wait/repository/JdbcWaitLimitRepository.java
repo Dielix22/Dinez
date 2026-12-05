@@ -1,7 +1,6 @@
-package com.adres.urgencias.wait.persistence;
+package com.adres.urgencias.persistence.wait.repository;
 
 import com.adres.urgencias.shared.domain.TriageLevel;
-import com.adres.urgencias.wait.domain.WaitLimitRepository;
 import java.time.Duration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
