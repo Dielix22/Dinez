@@ -1,5 +1,6 @@
 package com.adres.urgencias.turn.domain;
 
+
 import com.adres.urgencias.queue.domain.PriorityQueueManager;
 import com.adres.urgencias.shared.domain.DuplicatePatientException;
 import com.adres.urgencias.shared.domain.InvalidDataException;
