@@ -29,6 +29,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Persistence layer against a real PostgreSQL with the Flyway migrations applied (ADR-0007).
@@ -179,6 +181,34 @@ class PersistenceIntegrationTest {
         assertThrows(
                 DataIntegrityViolationException.class,
                 () -> waitLimits.saveLimit(TriageLevel.LEVEL_3, Duration.ZERO));
+    }
+
+    // REQ-04 scenario 2 / BR-TRG-03 / SCRUM-29.
+    @Test
+    void levelOnePatientIsPersistedWithoutTicketOrCounter() {
+        TicketAssignmentResult result = assign("P-LEVEL-1", 1);
+    
+        assertTrue(result.isImmediateCare());
+        assertNull(result.ticket());
+        assertEquals(1, result.level());
+    
+        int storedLevel = jdbc.sql(
+                        "SELECT triage_level FROM patient"
+                                + " WHERE patient_id = :patientId")
+                .param("patientId", "P-LEVEL-1")
+                .query(Integer.class)
+                .single();
+        
+        assertEquals(1, storedLevel);
+        assertEquals(0, ticketCount());
+        
+        int counterCount = jdbc.sql(
+                        "SELECT COUNT(*) FROM ticket_counter")
+                .query(Integer.class)
+                .single();
+        
+        assertEquals(0, counterCount);
+        assertTrue(service.listWaitingTickets().isEmpty());
     }
 
     /** Runs the calls at the same time; returns each result or the exception it threw. */

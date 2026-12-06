@@ -51,6 +51,10 @@
   Un paciente clasificado como Triage I requiere atención inmediata: se conserva su nivel de Triage como información del paciente, pero no se genera número de turno, no se crea ninguna entrada en la cola y no se incrementa ningún contador diario. El nivel I es un resultado válido de Triage, no un caso de datos inválidos.
   La alerta a reanimación permanece fuera del alcance de este requerimiento (ver Q3).
 
+  **Persistencia de pacientes de Triage I:** aunque estos pacientes no reciben un turno, sus datos de identificación y su nivel de Triage se almacenan de forma persistente en la tabla `patient`. Por tanto, después de reiniciar la aplicación, su clasificación actual puede recuperarse desde la base de datos sin necesidad de generar un turno.
+
+  La recuperación del nivel actual no implica conservar un historial completo de reclasificaciones ni determinar el estado de atención médica del paciente.
+
   `BR-TRG-04`: El número de turno tiene la forma `T<nivel>-<NNN>` (ej. `T3-015`), donde `<nivel>` es el nivel de Triage (2 a 5) y `<NNN>` es un contador de tres dígitos **propio de ese nivel y de ese día**: `T3-015` es el decimoquinto turno de nivel 3 del día. Los contadores arrancan en `001` y se reinician cada día, a medianoche (ver Q1).
 
   `BR-TRG-05`: Un número de turno solo se consume si el turno se crea. La generación del número, la creación del turno y su colocación en la cola ocurren en una sola transacción: si falla alguno de los pasos, ninguno se aplica y el contador no avanza.
