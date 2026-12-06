@@ -1,17 +1,22 @@
 package com.adres.urgencias.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.adres.urgencias.persistence.queue.repository.TicketRepository;
 import com.adres.urgencias.persistence.turn.repository.TicketCounterRepository;
 import com.adres.urgencias.persistence.wait.repository.WaitLimitRepository;
 import com.adres.urgencias.service.turn.TicketAssignmentResult;
 import com.adres.urgencias.service.turn.TicketAssignmentService;
 import com.adres.urgencias.shared.domain.DuplicatePatientException;
+import com.adres.urgencias.shared.domain.InvalidDataException;
 import com.adres.urgencias.shared.domain.TriageLevel;
 import com.adres.urgencias.turn.application.WaitingTicket;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -47,6 +52,7 @@ class PersistenceIntegrationTest {
     @Autowired private WaitLimitRepository waitLimits;
     @Autowired private JdbcClient jdbc;
     @Autowired private TransactionTemplate transaction;
+    @Autowired private TicketRepository tickets;
 
     @BeforeEach
     void cleanTables() {
@@ -55,6 +61,88 @@ class PersistenceIntegrationTest {
         jdbc.sql("DELETE FROM patient").update();
     }
 
+    private long ticketId(String patientId) {
+        return jdbc.sql("SELECT ticket_id FROM ticket WHERE patient_id = :patientId")
+                .param("patientId", patientId)
+                .query(Long.class)
+                .single();
+    }
+
+    private LocalDateTime arrivalTime(long ticketId) {
+        return jdbc.sql("SELECT arrival_time FROM ticket WHERE ticket_id = :id")
+                .param("id", ticketId)
+                .query(LocalDateTime.class)
+                .single();
+    }
+
+    /** Only call it for a ticket that is already attended. */
+    private LocalDateTime exitTime(long ticketId) {
+        return jdbc.sql("SELECT exit_time FROM ticket WHERE ticket_id = :id")
+                .param("id", ticketId)
+                .query(LocalDateTime.class)
+                .single();
+    }
+
+    // REQ-11, REQ-12: an attended ticket leaves the queue but keeps its row.
+    @Test
+    void attendedTicketLeavesTheQueueAndKeepsItsRow() {
+        assign("P-1", 3);
+        assign("P-2", 3);
+        long id = ticketId("P-1");
+        LocalDateTime attendedAt = arrivalTime(id).plusMinutes(10);
+
+        assertTrue(tickets.markAttended(id, attendedAt));
+
+        assertEquals(attendedAt, exitTime(id));
+        assertEquals(
+                List.of("T3-002"),
+                service.listWaitingTickets().stream().map(WaitingTicket::ticketNumber).toList());
+        assertEquals(2, ticketCount());
+    }
+
+    @Test
+    void markingAnAttendedOrUnknownTicketChangesNothing() {
+        assign("P-1", 3);
+        long id = ticketId("P-1");
+        LocalDateTime firstTime = arrivalTime(id).plusMinutes(10);
+        assertTrue(tickets.markAttended(id, firstTime));
+
+        assertFalse(tickets.markAttended(id, firstTime.plusMinutes(5)));
+        assertFalse(tickets.markAttended(999_999L, firstTime));
+
+        assertEquals(firstTime, exitTime(id));
+    }
+
+    @Test
+    void exitTimeBeforeArrivalIsRejectedByTheSchemaAndTheTicketKeepsWaiting() {
+        assign("P-1", 3);
+        long id = ticketId("P-1");
+
+        assertThrows(
+                DataIntegrityViolationException.class,
+                () -> tickets.markAttended(id, arrivalTime(id).minusMinutes(1)));
+
+        assertEquals(1, service.listWaitingTickets().size());
+    }
+
+    @Test
+    void invalidArgumentsAreRejectedWithDatosInvalidos() {
+        assertThrows(InvalidDataException.class, () -> tickets.markAttended(0, LocalDateTime.now()));
+        assertThrows(InvalidDataException.class, () -> tickets.markAttended(1, null));
+    }
+
+    // BR-TRG-06 only forbids two WAITING tickets: an attended patient can come back.
+    @Test
+    void attendedPatientCanGetANewTicket() {
+        assign("P-1", 3);
+        long id = ticketId("P-1");
+        tickets.markAttended(id, arrivalTime(id).plusMinutes(10));
+
+        TicketAssignmentResult second = assign("P-1", 3);
+
+        assertEquals("T3-002", second.ticket().ticketNumber());
+        assertEquals(1, second.ticket().position());
+    }
     private TicketAssignmentResult assign(String patientId, int level) {
         return service.assignTicket(patientId, "79456123", "Jorge", "Castaño", level);
     }
