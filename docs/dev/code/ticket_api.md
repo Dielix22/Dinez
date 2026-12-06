@@ -85,8 +85,8 @@ Answers `200` with the waiting tickets, most urgent level first and, within a le
 | HTTP | `turn/presentation/TicketController`, `presentation/ApiExceptionHandler` |
 | Orchestration (store patient, then assign) | `turn/application/TicketAssignmentService` |
 | Wiring of the domain objects, hospital clock | `turn/application/TurnConfig` |
-| Table `patient` | `turn/persistence/JdbcPatientRepository` |
-| Tables `ticket`, `ticket_counter`, `wait_limit` | `queue/persistence/JdbcTicketRepository`, `turn/persistence/JdbcTicketCounterRepository`, `wait/persistence/JdbcWaitLimitRepository` (ports: `TicketRepository`, `TicketCounterRepository`, `WaitLimitRepository`) |
+| Table `patient` | `persistence/turn/repository/JdbcPatientRepository` (interface `PatientRepository` in the same folder) |
+| Tables `ticket`, `ticket_counter`, `wait_limit` | `persistence/queue/repository/JdbcTicketRepository`, `persistence/turn/repository/JdbcTicketCounterRepository`, `persistence/wait/repository/JdbcWaitLimitRepository` (interfaces `TicketRepository`, `TicketCounterRepository`, `WaitLimitRepository` in the same folders) |
 | Ticket assigner (business rules, no state) | `turn/domain/TicketAssigner`, `queue/domain/PriorityQueueManager`, `wait/domain/WaitTimeManager` |
 
 Back-end paths are relative to `src/backend/src/main/java/com/adres/urgencias/`.

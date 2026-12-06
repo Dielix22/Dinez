@@ -1,7 +1,7 @@
 package com.adres.urgencias.testsupport;
 
+import com.adres.urgencias.persistence.wait.repository.WaitLimitRepository;
 import com.adres.urgencias.shared.domain.TriageLevel;
-import com.adres.urgencias.wait.domain.WaitLimitRepository;
 import java.time.Duration;
 import java.util.EnumMap;
 import java.util.Map;
