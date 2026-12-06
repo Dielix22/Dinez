@@ -1,4 +1,4 @@
-package com.adres.urgencias.turn.presentation;
+package com.adres.urgencias.presentation.turn;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
