@@ -1,10 +1,10 @@
 package com.adres.urgencias.config;
 
+import com.adres.urgencias.persistence.queue.repository.TicketRepository;
+import com.adres.urgencias.persistence.turn.repository.TicketCounterRepository;
+import com.adres.urgencias.persistence.wait.repository.WaitLimitRepository;
 import com.adres.urgencias.service.queue.PriorityQueueManager;
-import com.adres.urgencias.queue.domain.TicketRepository;
 import com.adres.urgencias.service.turn.TicketAssigner;
-import com.adres.urgencias.turn.domain.TicketCounterRepository;
-import com.adres.urgencias.wait.domain.WaitLimitRepository;
 import com.adres.urgencias.service.wait.WaitTimeManager;
 import java.time.Clock;
 import java.time.ZoneId;

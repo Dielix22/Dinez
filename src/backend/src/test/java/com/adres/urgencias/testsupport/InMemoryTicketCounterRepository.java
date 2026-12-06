@@ -1,7 +1,7 @@
 package com.adres.urgencias.testsupport;
 
+import com.adres.urgencias.persistence.turn.repository.TicketCounterRepository;
 import com.adres.urgencias.shared.domain.TriageLevel;
-import com.adres.urgencias.turn.domain.TicketCounterRepository;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;

@@ -1,6 +1,5 @@
-package com.adres.urgencias.queue.persistence;
+package com.adres.urgencias.persistence.queue.repository;
 
-import com.adres.urgencias.queue.domain.TicketRepository;
 import com.adres.urgencias.shared.domain.DuplicatePatientException;
 import com.adres.urgencias.shared.domain.Ticket;
 import com.adres.urgencias.shared.domain.TriageLevel;

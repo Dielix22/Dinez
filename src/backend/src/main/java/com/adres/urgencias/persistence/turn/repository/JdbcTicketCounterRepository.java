@@ -1,7 +1,6 @@
-package com.adres.urgencias.turn.persistence;
+package com.adres.urgencias.persistence.turn.repository;
 
 import com.adres.urgencias.shared.domain.TriageLevel;
-import com.adres.urgencias.turn.domain.TicketCounterRepository;
 import java.time.LocalDate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;

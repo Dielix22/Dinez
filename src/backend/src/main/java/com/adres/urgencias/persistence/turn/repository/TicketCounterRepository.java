@@ -1,4 +1,4 @@
-package com.adres.urgencias.turn.domain;
+package com.adres.urgencias.persistence.turn.repository;
 
 import com.adres.urgencias.shared.domain.TriageLevel;
 import java.time.LocalDate;

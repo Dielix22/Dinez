@@ -1,4 +1,4 @@
-package com.adres.urgencias.turn.application;
+package com.adres.urgencias.persistence.turn.repository;
 
 import com.adres.urgencias.turn.domain.Patient;
 
