@@ -3,6 +3,7 @@ package com.adres.urgencias.testsupport;
 import com.adres.urgencias.persistence.queue.repository.TicketRepository;
 import com.adres.urgencias.shared.domain.Ticket;
 import com.adres.urgencias.shared.domain.TriageLevel;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -27,6 +28,18 @@ public class InMemoryTicketRepository implements TicketRepository {
                         .max()
                         .orElse(0)
                 + 1;
+    }
+    @Override
+    public boolean markAttended(long ticketId, LocalDateTime attendedAt) {
+        return tickets.stream()
+                .filter(t -> t.isWaiting() && t.getTicketId().filter(id -> id == ticketId).isPresent())
+                .findFirst()
+                .map(
+                        t -> {
+                            t.retire(attendedAt);
+                            return true;
+                        })
+                .orElse(false);
     }
 
     @Override
