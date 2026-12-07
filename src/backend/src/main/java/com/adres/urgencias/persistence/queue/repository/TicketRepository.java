@@ -2,6 +2,7 @@ package com.adres.urgencias.persistence.queue.repository;
 
 import com.adres.urgencias.shared.domain.Ticket;
 import com.adres.urgencias.shared.domain.TriageLevel;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -26,4 +27,17 @@ public interface TicketRepository {
 
     /** Waiting tickets: most urgent level first, then by position. */
     List<Ticket> findWaitingOrdered();
+
+    /**
+     * Marks a waiting ticket as attended by storing its exit time: the ticket leaves the queue and
+     * keeps its row, so the real wait time can be computed (REQ-11, REQ-12).
+     *
+     * @return true if the ticket was waiting and is now attended; false if it does not exist or
+     *     was already attended (nothing is changed in that case)
+     * @throws com.adres.urgencias.shared.domain.InvalidDataException if the id is not positive or
+     *     the time is null
+     * @throws org.springframework.dao.DataIntegrityViolationException if {@code attendedAt} is
+     *     before the arrival time (constraint ck_ticket_exit_not_before_arrival)
+     */
+    boolean markAttended(long ticketId, LocalDateTime attendedAt);
 }

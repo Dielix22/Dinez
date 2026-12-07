@@ -3,6 +3,9 @@ package com.adres.urgencias.testsupport;
 import com.adres.urgencias.persistence.queue.repository.TicketRepository;
 import com.adres.urgencias.shared.domain.Ticket;
 import com.adres.urgencias.shared.domain.TriageLevel;
+import com.adres.urgencias.shared.domain.InvalidDataException;
+import org.springframework.dao.DataIntegrityViolationException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -28,7 +31,33 @@ public class InMemoryTicketRepository implements TicketRepository {
                         .orElse(0)
                 + 1;
     }
-
+    /**
+     * Mirrors {@code JdbcTicketRepository.markAttended}: same argument checks, same result for an
+     * unknown or already attended ticket (false), and the same exception the schema constraint
+     * {@code ck_ticket_exit_not_before_arrival} produces when the time is before the arrival.
+     */
+    @Override
+    public boolean markAttended(long ticketId, LocalDateTime attendedAt) {
+        if (ticketId < 1) {
+            throw new InvalidDataException("Ticket id must be positive");
+        }
+        if (attendedAt == null) {
+            throw new InvalidDataException("Attended time must not be null");
+        }
+        return tickets.stream()
+                .filter(t -> t.isWaiting() && t.getTicketId().filter(id -> id == ticketId).isPresent())
+                .findFirst()
+                .map(
+                        t -> {
+                            if (attendedAt.isBefore(t.getArrivalTime())) {
+                                throw new DataIntegrityViolationException(
+                                        "Exit time cannot be before arrival time");
+                            }
+                            t.retire(attendedAt);
+                            return true;
+                        })
+                .orElse(false);
+    }
     @Override
     public Ticket save(Ticket ticket) {
         Ticket stored =

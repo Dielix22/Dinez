@@ -1,6 +1,7 @@
 package com.adres.urgencias.persistence.queue.repository;
 
 import com.adres.urgencias.shared.domain.DuplicatePatientException;
+import com.adres.urgencias.shared.domain.InvalidDataException;
 import com.adres.urgencias.shared.domain.Ticket;
 import com.adres.urgencias.shared.domain.TriageLevel;
 import java.sql.ResultSet;
@@ -88,6 +89,27 @@ public class JdbcTicketRepository implements TicketRepository {
             }
             throw e;
         }
+    }
+    @Override
+    public boolean markAttended(long ticketId, LocalDateTime attendedAt) {
+        if (ticketId < 1) {
+            throw new InvalidDataException("Ticket id must be positive");
+        }
+        if (attendedAt == null) {
+            throw new InvalidDataException("Attended time must not be null");
+        }
+        // exit_time IS NULL: only a waiting ticket can be attended, so a second call changes nothing.
+        int updated =
+                jdbc.sql(
+                                """
+                                UPDATE ticket
+                                   SET exit_time = :attendedAt
+                                 WHERE ticket_id = :ticketId AND exit_time IS NULL
+                                """)
+                        .param("attendedAt", attendedAt)
+                        .param("ticketId", ticketId)
+                        .update();
+        return updated == 1;
     }
 
     @Override
