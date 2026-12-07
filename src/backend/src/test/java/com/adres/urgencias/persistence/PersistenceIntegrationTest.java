@@ -253,6 +253,27 @@ class PersistenceIntegrationTest {
                 List.of(1, 2, 3, 4, 5, 6, 7, 8),
                 waiting.stream().map(WaitingTicket::position).toList());
     }
+        // Several attendants call for the same ticket at once: only one succeeds, the rest get false.
+    @Test
+    void concurrentAttendanceOfTheSameTicketSucceedsOnlyOnce() throws Exception {
+        assign("P-1", 3);
+        long id = ticketId("P-1");
+        LocalDateTime arrival = arrivalTime(id);
+        List<LocalDateTime> candidates = new ArrayList<>();
+        List<Callable<Object>> calls = new ArrayList<>();
+        for (int i = 1; i <= 4; i++) {
+            LocalDateTime attendedAt = arrival.plusMinutes(i);
+            candidates.add(attendedAt);
+            calls.add(() -> tickets.markAttended(id, attendedAt));
+        }
+
+        List<Object> outcomes = runConcurrently(calls);
+
+        assertEquals(1, outcomes.stream().filter(Boolean.TRUE::equals).count());
+        assertEquals(3, outcomes.stream().filter(Boolean.FALSE::equals).count());
+        assertTrue(candidates.contains(exitTime(id)));
+        assertTrue(service.listWaitingTickets().isEmpty());
+    }
 
     // REQ-10: limits come from wait_limit (defaults of migration V3); the schema guards them.
     @Test
