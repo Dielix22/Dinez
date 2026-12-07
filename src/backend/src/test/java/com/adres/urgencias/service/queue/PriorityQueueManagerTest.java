@@ -63,10 +63,12 @@ class PriorityQueueManagerTest {
     // REQ-04, BR-TRG-02
     @Test
     void shouldAssignSequentialPositionsPerLevelAndOrderByUrgencyAndArrival() {
+        // Arrange / Act
         Ticket level4First = queueManager.addPatient(ticket("T4-001", "PAT-4A", 0, TriageLevel.LEVEL_4));
         Ticket level2First = queueManager.addPatient(ticket("T2-001", "PAT-2A", 1, TriageLevel.LEVEL_2));
         Ticket level2Second = queueManager.addPatient(ticket("T2-002", "PAT-2B", 2, TriageLevel.LEVEL_2));
 
+        // Assert
         assertEquals(1, level4First.getPosition());
         assertEquals(1, level2First.getPosition());
         assertEquals(2, level2Second.getPosition());
@@ -80,9 +82,11 @@ class PriorityQueueManagerTest {
     // REQ-04 scenario 4
     @Test
     void shouldRejectDuplicatePatientInSameOrDifferentLevel() {
+        // Arrange
         queueManager.addPatient(ticket("T3-001", "PAT-100", 0, TriageLevel.LEVEL_3));
         Ticket duplicateDifferentLevel = ticket("T2-001", "PAT-100", 5, TriageLevel.LEVEL_2);
 
+        // Act / Assert
         DuplicatePatientException exception =
                 assertThrows(DuplicatePatientException.class, () -> queueManager.addPatient(duplicateDifferentLevel));
         assertEquals("PACIENTE_DUPLICADO", exception.getErrorCode());
@@ -90,22 +94,27 @@ class PriorityQueueManagerTest {
 
     @Test
     void shouldRejectNullTicketAndLevelOneTicket() {
+        // Act / Assert
         assertThrows(InvalidDataException.class, () -> queueManager.addPatient(null));
         assertThrows(InvalidDataException.class, () -> ticket("T1-001", "PAT-1", 0, TriageLevel.LEVEL_1));
     }
 
     @Test
     void shouldReturnEmptyWhenNoPatientsAreWaiting() {
+      // Act / Assert
       assertTrue(queueManager.nextPatient().isEmpty());
     }
 
     @Test
     void shouldRetireTheOnlyWaitingPatient() {
+      // Arrange
       Ticket expected = enqueue(
         "T3-001", "PAT-1", 20, TriageLevel.LEVEL_3);
 
+      // Act
       Ticket selected = queueManager.nextPatient().orElseThrow();
 
+      // Assert
       assertEquals(expected.getTicketId(), selected.getTicketId());
       assertFalse(selected.isWaiting());
       assertEquals(NOW, selected.getExitTime().orElseThrow());
@@ -116,12 +125,15 @@ class PriorityQueueManagerTest {
     // BR-TRG-02
     @Test
     void shouldSelectMostUrgentLevelWhenNoLimitIsExceeded() {
+      // Arrange
       enqueue("T4-001", "PAT-4", 50, TriageLevel.LEVEL_4);
       enqueue("T3-001", "PAT-3", 40, TriageLevel.LEVEL_3);
       enqueue("T2-001", "PAT-2", 20, TriageLevel.LEVEL_2);
 
+      // Act
       Ticket selected = queueManager.nextPatient().orElseThrow();
 
+      // Assert
       assertEquals("PAT-2", selected.getPatientId());
       assertEquals(2, queueManager.getOrderedList().size());
     }
@@ -129,35 +141,44 @@ class PriorityQueueManagerTest {
     // REQ-11
     @Test
     void shouldPrioritizePatientWhoExceededWaitLimit() {
+      // Arrange
       enqueue("T2-001", "PAT-2", 20, TriageLevel.LEVEL_2);
       enqueue("T3-001", "PAT-3", 100, TriageLevel.LEVEL_3);
 
+      // Act
       Ticket selected = queueManager.nextPatient().orElseThrow();
 
+      // Assert
       assertEquals("PAT-3", selected.getPatientId());
     }
 
   // REQ-11
     @Test
     void shouldSelectPatientWithGreatestExceededWaitTime() {
+      // Arrange
       enqueue("T2-001", "PAT-2", 45, TriageLevel.LEVEL_2);
       enqueue("T3-001", "PAT-3", 100, TriageLevel.LEVEL_3);
       enqueue("T5-001", "PAT-5", 250, TriageLevel.LEVEL_5);
 
+      // Act
       Ticket selected = queueManager.nextPatient().orElseThrow();
 
+      // Assert
       assertEquals("PAT-3", selected.getPatientId());
     }
 
     // BR-TRG-02
     @Test
     void shouldRespectArrivalOrderWithinSameLevel() {
+      // Arrange
       enqueue("T3-001", "PAT-FIRST", 30, TriageLevel.LEVEL_3);
       enqueue("T3-002", "PAT-SECOND", 20, TriageLevel.LEVEL_3);
 
+      // Act
       Ticket first = queueManager.nextPatient().orElseThrow();
       Ticket second = queueManager.nextPatient().orElseThrow();
 
+      // Assert
       assertEquals("PAT-FIRST", first.getPatientId());
       assertEquals("PAT-SECOND", second.getPatientId());
       assertTrue(queueManager.nextPatient().isEmpty());
@@ -165,26 +186,33 @@ class PriorityQueueManagerTest {
 
     @Test
     void shouldNotPrioritizeTicketExactlyAtWaitLimit() {
+      // Arrange
       enqueue("T2-001", "PAT-2", 20, TriageLevel.LEVEL_2);
       enqueue("T3-001", "PAT-3", 60, TriageLevel.LEVEL_3);
 
+      // Act
       Ticket selected = queueManager.nextPatient().orElseThrow();
 
+      // Assert
       assertEquals("PAT-2", selected.getPatientId());
     }
 
     @Test
     void shouldPreferMoreUrgentLevelWhenExcessIsEqual() {
+      // Arrange
       enqueue("T2-001", "PAT-2", 50, TriageLevel.LEVEL_2);
       enqueue("T3-001", "PAT-3", 80, TriageLevel.LEVEL_3);
 
+      // Act
       Ticket selected = queueManager.nextPatient().orElseThrow();
 
+      // Assert
       assertEquals("PAT-2", selected.getPatientId());
     }
 
     @Test
     void shouldSelectAnotherPatientWhenFirstWasAlreadyRetired() {
+      // Arrange
       InMemoryTicketRepository repository =
         new InMemoryTicketRepository() {
 
@@ -213,14 +241,17 @@ class PriorityQueueManagerTest {
       enqueue("T2-001", "PAT-FIRST", 20, TriageLevel.LEVEL_2);
       enqueue("T3-001", "PAT-SECOND", 20, TriageLevel.LEVEL_3);
 
+      // Act
       Ticket selected = queueManager.nextPatient().orElseThrow();
 
+      // Assert
       assertEquals("PAT-SECOND", selected.getPatientId());
       assertTrue(queueManager.getOrderedList().isEmpty());
     }
 
     @Test
     void shouldFailWhenRetirementRepeatedlyFails() {
+      // Arrange
       InMemoryTicketRepository repository =
         new InMemoryTicketRepository() {
 
@@ -239,6 +270,7 @@ class PriorityQueueManagerTest {
 
       enqueue("T2-001", "PAT-1", 20, TriageLevel.LEVEL_2);
 
+      // Act / Assert
       assertThrows(
         IllegalStateException.class,
         () -> queueManager.nextPatient());
