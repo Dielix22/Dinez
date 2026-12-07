@@ -17,26 +17,49 @@ import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.time.Clock;
+import java.time.ZoneId;
 
 class PriorityQueueManagerTest {
 
     private static final LocalDate DATE = LocalDate.of(2026, 11, 12);
     private static final LocalDateTime BASE_TIME = LocalDateTime.of(2026, 11, 12, 9, 0);
+  private static final LocalDateTime NOW =
+    BASE_TIME.plusHours(5);
+
+  private static final ZoneId ZONE =
+    ZoneId.of("America/Bogota");
+
+  private static final Clock CLOCK =
+    Clock.fixed(NOW.atZone(ZONE).toInstant(), ZONE);
 
     private PriorityQueueManager queueManager;
 
     @BeforeEach
     void setUp() {
-        queueManager =
-                new PriorityQueueManager(
-                        new InMemoryTicketRepository(),
-                        new WaitTimeManager(new InMemoryWaitLimitRepository()));
+      queueManager =
+        new PriorityQueueManager(
+          new InMemoryTicketRepository(),
+          new WaitTimeManager(
+            new InMemoryWaitLimitRepository()),
+          CLOCK);
     }
 
     private static Ticket ticket(String number, String patientId, int minute, TriageLevel level) {
         return new Ticket(null, DATE, number, patientId, BASE_TIME.plusMinutes(minute), level, 1, null);
     }
 
+    private Ticket enqueue(
+      String number,
+      String patientId,
+      int waitingMinutes,
+      TriageLevel level) {
+
+      int arrivalMinute = 300 - waitingMinutes;
+
+      return queueManager.addPatient(
+        ticket(number, patientId, arrivalMinute, level));
+    }
     // REQ-04, BR-TRG-02
     @Test
     void shouldAssignSequentialPositionsPerLevelAndOrderByUrgencyAndArrival() {
@@ -69,5 +92,157 @@ class PriorityQueueManagerTest {
     void shouldRejectNullTicketAndLevelOneTicket() {
         assertThrows(InvalidDataException.class, () -> queueManager.addPatient(null));
         assertThrows(InvalidDataException.class, () -> ticket("T1-001", "PAT-1", 0, TriageLevel.LEVEL_1));
+    }
+
+    @Test
+    void shouldReturnEmptyWhenNoPatientsAreWaiting() {
+      assertTrue(queueManager.nextPatient().isEmpty());
+    }
+
+    @Test
+    void shouldRetireTheOnlyWaitingPatient() {
+      Ticket expected = enqueue(
+        "T3-001", "PAT-1", 20, TriageLevel.LEVEL_3);
+
+      Ticket selected = queueManager.nextPatient().orElseThrow();
+
+      assertEquals(expected.getTicketId(), selected.getTicketId());
+      assertFalse(selected.isWaiting());
+      assertEquals(NOW, selected.getExitTime().orElseThrow());
+      assertTrue(queueManager.getOrderedList().isEmpty());
+      assertFalse(queueManager.patientExists("PAT-1"));
+    }
+
+    // BR-TRG-02
+    @Test
+    void shouldSelectMostUrgentLevelWhenNoLimitIsExceeded() {
+      enqueue("T4-001", "PAT-4", 50, TriageLevel.LEVEL_4);
+      enqueue("T3-001", "PAT-3", 40, TriageLevel.LEVEL_3);
+      enqueue("T2-001", "PAT-2", 20, TriageLevel.LEVEL_2);
+
+      Ticket selected = queueManager.nextPatient().orElseThrow();
+
+      assertEquals("PAT-2", selected.getPatientId());
+      assertEquals(2, queueManager.getOrderedList().size());
+    }
+
+    // REQ-11
+    @Test
+    void shouldPrioritizePatientWhoExceededWaitLimit() {
+      enqueue("T2-001", "PAT-2", 20, TriageLevel.LEVEL_2);
+      enqueue("T3-001", "PAT-3", 100, TriageLevel.LEVEL_3);
+
+      Ticket selected = queueManager.nextPatient().orElseThrow();
+
+      assertEquals("PAT-3", selected.getPatientId());
+    }
+
+  // REQ-11
+    @Test
+    void shouldSelectPatientWithGreatestExceededWaitTime() {
+      enqueue("T2-001", "PAT-2", 45, TriageLevel.LEVEL_2);
+      enqueue("T3-001", "PAT-3", 100, TriageLevel.LEVEL_3);
+      enqueue("T5-001", "PAT-5", 250, TriageLevel.LEVEL_5);
+
+      Ticket selected = queueManager.nextPatient().orElseThrow();
+
+      assertEquals("PAT-3", selected.getPatientId());
+    }
+
+    // BR-TRG-02
+    @Test
+    void shouldRespectArrivalOrderWithinSameLevel() {
+      enqueue("T3-001", "PAT-FIRST", 30, TriageLevel.LEVEL_3);
+      enqueue("T3-002", "PAT-SECOND", 20, TriageLevel.LEVEL_3);
+
+      Ticket first = queueManager.nextPatient().orElseThrow();
+      Ticket second = queueManager.nextPatient().orElseThrow();
+
+      assertEquals("PAT-FIRST", first.getPatientId());
+      assertEquals("PAT-SECOND", second.getPatientId());
+      assertTrue(queueManager.nextPatient().isEmpty());
+    }
+
+    @Test
+    void shouldNotPrioritizeTicketExactlyAtWaitLimit() {
+      enqueue("T2-001", "PAT-2", 20, TriageLevel.LEVEL_2);
+      enqueue("T3-001", "PAT-3", 60, TriageLevel.LEVEL_3);
+
+      Ticket selected = queueManager.nextPatient().orElseThrow();
+
+      assertEquals("PAT-2", selected.getPatientId());
+    }
+
+    @Test
+    void shouldPreferMoreUrgentLevelWhenExcessIsEqual() {
+      enqueue("T2-001", "PAT-2", 50, TriageLevel.LEVEL_2);
+      enqueue("T3-001", "PAT-3", 80, TriageLevel.LEVEL_3);
+
+      Ticket selected = queueManager.nextPatient().orElseThrow();
+
+      assertEquals("PAT-2", selected.getPatientId());
+    }
+
+    @Test
+    void shouldSelectAnotherPatientWhenFirstWasAlreadyRetired() {
+      InMemoryTicketRepository repository =
+        new InMemoryTicketRepository() {
+
+          private boolean firstAttempt = true;
+
+          @Override
+          public boolean markAttended(
+            long ticketId,
+            LocalDateTime attendedAt) {
+
+            if (firstAttempt) {
+              firstAttempt = false;
+              super.markAttended(ticketId, attendedAt);
+              return false;
+            }
+
+            return super.markAttended(ticketId, attendedAt);
+          }
+        };
+
+      queueManager = new PriorityQueueManager(
+        repository,
+        new WaitTimeManager(new InMemoryWaitLimitRepository()),
+        CLOCK);
+
+      enqueue("T2-001", "PAT-FIRST", 20, TriageLevel.LEVEL_2);
+      enqueue("T3-001", "PAT-SECOND", 20, TriageLevel.LEVEL_3);
+
+      Ticket selected = queueManager.nextPatient().orElseThrow();
+
+      assertEquals("PAT-SECOND", selected.getPatientId());
+      assertTrue(queueManager.getOrderedList().isEmpty());
+    }
+
+    @Test
+    void shouldFailWhenRetirementRepeatedlyFails() {
+      InMemoryTicketRepository repository =
+        new InMemoryTicketRepository() {
+
+          @Override
+          public boolean markAttended(
+            long ticketId,
+            LocalDateTime attendedAt) {
+            return false;
+          }
+        };
+
+      queueManager = new PriorityQueueManager(
+        repository,
+        new WaitTimeManager(new InMemoryWaitLimitRepository()),
+        CLOCK);
+
+      enqueue("T2-001", "PAT-1", 20, TriageLevel.LEVEL_2);
+
+      assertThrows(
+        IllegalStateException.class,
+        () -> queueManager.nextPatient());
+
+      assertEquals(1, queueManager.getOrderedList().size());
     }
 }
