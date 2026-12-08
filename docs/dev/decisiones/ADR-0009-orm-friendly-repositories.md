@@ -25,6 +25,7 @@ ADR-0007 rejected annotating the domain classes with persistence annotations ([0
 4. **Flyway stays the only source of the schema.** Entities never generate or alter tables.
 5. **The duplicate waiting patient is still rejected through the unique index** `uq_ticket_waiting_patient`, translated by the adapter into `DuplicatePatientException`. An integration test must prove that the exception still arrives translated.
 6. Migration is done one repository at a time, starting with `WaitLimit`.
+7. **The entity classes already exist in `main`** (`persistence/<module>/entities`, created by SCRUM-24). This ADR only defines how the adapters use them.
 
 ## Alternatives considered
 
