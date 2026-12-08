@@ -87,6 +87,7 @@ Answers `200` with the waiting tickets, most urgent level first and, within a le
 | Wiring of the domain objects, hospital clock | `turn/application/TurnConfig` |
 | Table `patient` | `persistence/turn/repository/JdbcPatientRepository` (interface `PatientRepository` in the same folder) |
 | Tables `ticket`, `ticket_counter`, `wait_limit` | `persistence/queue/repository/JdbcTicketRepository`, `persistence/turn/repository/JdbcTicketCounterRepository`, `persistence/wait/repository/JdbcWaitLimitRepository` (interfaces `TicketRepository`, `TicketCounterRepository`, `WaitLimitRepository` in the same folders) |
+| Entities (rows of those four tables, mapped with Spring Data JDBC) | `persistence/turn/entities/PatientEntity` and `TicketCounterEntity`, `persistence/queue/entities/TicketEntity`, `persistence/wait/entities/WaitLimitEntity`; not used by the repositories yet (SCRUM-26) |
 | Ticket assigner (business rules, no state) | `turn/domain/TicketAssigner`, `queue/domain/PriorityQueueManager`, `wait/domain/WaitTimeManager` |
 
 Back-end paths are relative to `src/backend/src/main/java/com/adres/urgencias/`.
