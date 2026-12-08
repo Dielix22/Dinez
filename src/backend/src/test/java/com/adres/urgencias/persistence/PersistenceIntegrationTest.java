@@ -33,16 +33,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * Persistence layer against a real PostgreSQL with the Flyway migrations applied (ADR-0007).
- * Skipped when Docker is not available. Covers REQ-04, CON-TRG-02, CON-TRG-03, BR-TRG-04 and
- * REQ-10.
+ * Persistence layer against a real PostgreSQL with the Flyway migrations applied (ADR-0010).
+ * Covers REQ-04, CON-TRG-02, CON-TRG-03, BR-TRG-04 and REQ-10.
  */
-@Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest
-@Import(PostgresContainerConfiguration.class)
+@Import(EmbeddedPostgresConfiguration.class)
 class PersistenceIntegrationTest {
 
     private static final int CONCURRENT_REQUESTS = 8;
