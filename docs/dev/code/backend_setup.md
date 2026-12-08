@@ -4,7 +4,7 @@
 |---|---|
 | **Project** | Adres en Urgencias (repository `Dinez`) |
 | **Scope** | Tools required, how to configure, run and test the back end |
-| **Related** | [Database Migrations](database_migrations.md) · [Ticket API](ticket_api.md) · [03 Coding Conventions](../03_coding_conventions.md) · [ADR-0004](../decisiones/ADR-0004-backend-tooling.md) · [ADR-0007](../decisiones/ADR-0007-persistence-layer.md) |
+| **Related** | [Database Migrations](database_migrations.md) · [Ticket API](ticket_api.md) · [03 Coding Conventions](../03_coding_conventions.md) · [ADR-0004](../decisiones/ADR-0004-backend-tooling.md) · [ADR-0007](../decisiones/ADR-0007-persistence-layer.md) · [ADR-0010](../decisiones/ADR-0010-embedded-postgresql-tests.md) |
 
 The back end lives in `src/backend/`. It is a Spring Boot project: every `mvnw` command below is run **from that folder**.
 
@@ -15,8 +15,7 @@ The back end lives in `src/backend/`. It is a Spring Boot project: every `mvnw` 
 | Software | Version | Notes |
 |---|---|---|
 | JDK | **25** | |
-| PostgreSQL | 17 recommended (the version used by the tests) | Needed to run the application. It can be installed locally or run with Docker (see §2.1). |
-| Docker | Any recent version | Optional to run the application, **needed to run all the tests** (see §4). |
+| PostgreSQL | 17 recommended (the version used by the tests) | Needed to run the application, not the tests (see §4). It can be installed locally or run with Docker (see §2.1). |
 | Git | Any recent version | |
 
 Maven does not need to be installed: the Maven Wrapper (`mvnw`, `mvnw.cmd`) downloads the right version the first time it runs, which requires a network connection.
@@ -116,16 +115,23 @@ On Windows, replace `sh mvnw` with `.\mvnw.cmd`.
 
 ## 4. Tests
 
-The tests do not use your local database, and the environment variables of §2.2 are not needed.
+The tests need only the JDK: there is no database to install or configure, they do not use your local database, and the environment variables of §2.2 are not needed.
 
-| Kind of test | Needs Docker |
+| Kind of test | Database |
 |---|---|
-| Domain, service and web layer tests | No |
-| Tests that load the whole application (`BackendApplicationTests`, `PersistenceIntegrationTest`), on a disposable PostgreSQL container (Testcontainers) | Yes |
+| Domain, service and web layer tests | None |
+| Tests that load the whole application (`BackendApplicationTests`, `PersistenceIntegrationTest`) | A disposable PostgreSQL 17 started by the tests themselves ([ADR-0010](../decisiones/ADR-0010-embedded-postgresql-tests.md)) |
 
-**Without Docker running, the second group is skipped and the build still succeeds.** Check the number of skipped tests in the Maven summary: a green build with skipped tests has not verified the persistence layer or the migrations.
+The embedded PostgreSQL listens on a free port, so it does not conflict with a PostgreSQL already running on your machine. Its binaries are downloaded by Maven the first time, which requires a network connection. Its version is set by `postgres-binaries.version` in `pom.xml`.
 
-Before opening a PR, run `sh mvnw test` with Docker running; it must pass. CI runs the same tests on every PR that changes the back end.
+A new test that needs the database is annotated like this:
+
+```java
+@SpringBootTest
+@Import(EmbeddedPostgresConfiguration.class)
+```
+
+Before opening a PR, run `sh mvnw test`; it must pass. CI runs the same tests on every PR that changes the back end.
 
 ---
 
@@ -140,4 +146,5 @@ Before opening a PR, run `sh mvnw test` with Docker running; it must pass. CI ru
 | `database "urgencias_db" does not exist` | Create it (see §2.1). |
 | `password authentication failed for user "postgres"` | Your password is not the default one: set `DB_PASSWORD` (see §2.2). |
 | `Port 8080 was already in use` | Another application uses the port, often a back end still running. Stop it: the front end expects the back end on port 8080. |
+| The embedded PostgreSQL does not start during the tests | See the [troubleshooting of the library](https://github.com/zonkyio/embedded-postgres#troubleshooting). |
 | Flyway errors at start-up | See [Database Migrations, Troubleshooting](database_migrations.md#4-troubleshooting). |
