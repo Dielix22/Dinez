@@ -2,12 +2,17 @@ package com.adres.urgencias.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.adres.urgencias.persistence.queue.entities.LevelQueueEntity;
 import com.adres.urgencias.persistence.queue.entities.TicketEntity;
 import com.adres.urgencias.persistence.turn.entities.PatientEntity;
 import com.adres.urgencias.persistence.turn.entities.TicketCounterEntity;
+import com.adres.urgencias.persistence.wait.entities.TriageLevelEntity;
 import com.adres.urgencias.persistence.wait.entities.WaitLimitEntity;
+import com.adres.urgencias.shared.domain.TriageLevel;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Comparator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,6 +74,31 @@ class EntityMappingIntegrationTest {
         aggregates.insert(counter);
 
         assertEquals(counter, aggregates.findById(key, TicketCounterEntity.class));
+    }
+
+    // BR-TRG-03: the five levels of migration V2 are the ones of the enum.
+    @Test
+    void triageLevelEntityReadsTheReferenceData() {
+        assertEquals(
+                Arrays.stream(TriageLevel.values())
+                        .map(level -> new TriageLevelEntity(level.getLevel(), level.name()))
+                        .toList(),
+                aggregates.findAll(TriageLevelEntity.class).stream()
+                        .sorted(Comparator.comparingInt(TriageLevelEntity::level))
+                        .toList());
+    }
+
+    // BR-TRG-03: only levels 2 to 5 have a queue.
+    @Test
+    void levelQueueEntityReadsTheReferenceData() {
+        assertEquals(
+                Arrays.stream(TriageLevel.values())
+                        .filter(TriageLevel::hasQueue)
+                        .map(level -> new LevelQueueEntity(level.getLevel()))
+                        .toList(),
+                aggregates.findAll(LevelQueueEntity.class).stream()
+                        .sorted(Comparator.comparingInt(LevelQueueEntity::level))
+                        .toList());
     }
 
     // REQ-10: default limits of migration V3.
