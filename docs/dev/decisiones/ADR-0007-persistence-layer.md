@@ -9,6 +9,8 @@ Date: 2026-11-13
 
 Accepted
 
+The Testcontainers part of decision 7, and the consequence about Docker, are superseded by [ADR-0010](ADR-0010-embedded-postgresql-tests.md).
+
 ## Context
 
 [ADR-0006](ADR-0006-ticket-assignment-api.md) delivered the first slice with the tickets, the queues and the daily counters **in memory** (`LevelQueue`, the counters of `TicketAssigner`, the wait limits hard-coded in `TurnConfig`). Only the patient was stored. A restart empties the queue and restarts the numbering, which does not meet CON-TRG-03, and the service had to be `synchronized` and run as a single instance.
