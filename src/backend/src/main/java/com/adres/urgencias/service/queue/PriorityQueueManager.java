@@ -57,4 +57,22 @@ public class PriorityQueueManager {
     public WaitTimeManager getWaitTimeManager() {
         return waitTimeManager;
     }
+
+
+/**
+     * Dequeues the highest-priority waiting ticket and marks it as attended (temporary SCRUM-30).
+     *
+     * @return the attended ticket, or empty if no patient is waiting
+     */
+    public java.util.Optional<Ticket> attendNext(java.time.LocalDateTime attendedAt) {
+        if (attendedAt == null) {
+            throw new InvalidDataException("Attended time must not be null");
+        }
+        for (Ticket candidate : tickets.findWaitingOrdered()) {
+            if (tickets.markAttended(candidate.getId(), attendedAt)) {
+                return java.util.Optional.of(candidate);
+            }
+        }
+        return java.util.Optional.empty();
+    }
 }

@@ -100,4 +100,15 @@ public class TicketAssignmentService {
     private static String trimmed(String value) {
         return value == null ? null : value.trim();
     }
+
+/**
+     * Temporary operation (SCRUM-30): marks the next waiting patient as attended and returns
+     * their ticket, or empty if the queue has no waiting patients.
+     */
+    @Transactional
+    public java.util.Optional<WaitingTicket> attendNextPatient() {
+        return priorityQueueManager
+                .attendNext(LocalDateTime.now(clock))
+                .map(this::toWaitingTicket);
+    }
 }

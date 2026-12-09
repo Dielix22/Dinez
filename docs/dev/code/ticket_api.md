@@ -71,13 +71,23 @@ Answers `200` with the waiting tickets, most urgent level first and, within a le
   {"ticketDate": "2026-11-12", "ticketNumber": "T3-014", "patientId": "P-0999", "level": 3, "position": 1, "arrivalTime": "2026-11-12T14:30:00Z"}
 ]
 ```
+## 3. Attend the next patient (temporary) — POST /api/tickets/next
 
-## 3. Current limits
+Temporary endpoint (SCRUM-30) used while the medical care module is not implemented yet. It dequeues the highest-priority waiting ticket (most urgent level first, then order of arrival) and sets its exit_time in the database.
+
+Answers:
+
+| Case | Status | Body |
+|---|---|---|
+| A waiting ticket was attended | 200 | {"ticketDate": "2026-11-12", "ticketNumber": "T2-001", "patientId": "P-1005", "level": 2, "position": 1, "arrivalTime": "2026-11-12T15:10:00Z"} |
+| The waiting queue is empty | 204 | Empty body |
+
+## 4. Current limits
 
 - Tickets, queues, daily counters and wait limits are stored in the database ([ADR-0007](../decisiones/ADR-0007-persistence-layer.md)); a restart loses nothing. One transaction covers the patient, the counter and the ticket. Concurrent requests are serialised by the database (the counter row lock), so several instances can run.
 - The wait limits are read from `wait_limit` but no API edits them yet (REQ-10), and the order in which patients are called (REQ-11) is not implemented.
 
-## 4. Where each part lives
+## 5. Where each part lives
 
 | Part | Code |
 |---|---|

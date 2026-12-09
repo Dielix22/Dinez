@@ -1,0 +1,122 @@
+{
+  "info": {
+    "_postman_id": "18932033-b891-4328-8700-f6cac090f864",
+    "name": "Adres Urgencias - Tickets",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60721908",
+    "_collection_link": "https://go.postman.co/collection/60721908-18932033-b891-4328-8700-f6cac090f864?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "1. Register Normal Patient (Level 4 triage)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"patientId\": \"P-2001\",\r\n  \"document\": \"10203040\",\r\n  \"firstName\": \"Ana\",\r\n  \"lastName\": \"Gomez\",\r\n  \"level\": 4\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://136.115.158.83:9999/api/tickets",
+          "protocol": "http",
+          "host": [
+            "136",
+            "115",
+            "158",
+            "83"
+          ],
+          "port": "9999",
+          "path": [
+            "api",
+            "tickets"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "2. Register Urgency Patient (Level 2 Triage)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n  \"patientId\": \"P-2002\",\r\n  \"document\": \"50607080\",\r\n  \"firstName\": \"Carlos\",\r\n  \"lastName\": \"Ruiz\",\r\n  \"level\": 2\r\n\r\n\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://136.115.158.83:9999/api/tickets",
+          "protocol": "http",
+          "host": [
+            "136",
+            "115",
+            "158",
+            "83"
+          ],
+          "port": "9999",
+          "path": [
+            "api",
+            "tickets"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "List waiting Queue",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://136.115.158.83:9999/api/tickets",
+          "protocol": "http",
+          "host": [
+            "136",
+            "115",
+            "158",
+            "83"
+          ],
+          "port": "9999",
+          "path": [
+            "api",
+            "tickets"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Attend Next Patient (SCRUM-30)",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "http://136.115.158.83:9999/api/tickets/next",
+          "protocol": "http",
+          "host": [
+            "136",
+            "115",
+            "158",
+            "83"
+          ],
+          "port": "9999",
+          "path": [
+            "api",
+            "tickets",
+            "next"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
