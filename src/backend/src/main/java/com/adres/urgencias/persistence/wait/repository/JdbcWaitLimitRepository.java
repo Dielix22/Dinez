@@ -1,35 +1,31 @@
 package com.adres.urgencias.persistence.wait.repository;
 
+import com.adres.urgencias.persistence.wait.entities.WaitLimitEntity;
 import com.adres.urgencias.shared.domain.TriageLevel;
 import java.time.Duration;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Repository;
 
-/** PostgreSQL implementation of {@link WaitLimitRepository}. */
+/** Spring Data JDBC implementation of {@link WaitLimitRepository}. */
 @Repository
 public class JdbcWaitLimitRepository implements WaitLimitRepository {
 
-    private final JdbcClient jdbc;
+    private final SpringDataWaitLimitRepository repository;
 
-    public JdbcWaitLimitRepository(JdbcClient jdbc) {
-        this.jdbc = jdbc;
+    public JdbcWaitLimitRepository(SpringDataWaitLimitRepository repository) {
+        this.repository = repository;
     }
 
     @Override
     public Duration findLimit(TriageLevel level) {
-        int minutes =
-                jdbc.sql("SELECT limit_minutes FROM wait_limit WHERE level = :level")
-                        .param("level", level.getLevel())
-                        .query(Integer.class)
-                        .single();
-        return Duration.ofMinutes(minutes);
+        return repository
+                .findById(level.getLevel())
+                .map(WaitLimitEntity::limit)
+                .orElseThrow(() -> new EmptyResultDataAccessException(1));
     }
 
     @Override
     public void saveLimit(TriageLevel level, Duration limit) {
-        jdbc.sql("UPDATE wait_limit SET limit_minutes = :minutes WHERE level = :level")
-                .param("minutes", limit.toMinutes())
-                .param("level", level.getLevel())
-                .update();
+        repository.save(WaitLimitEntity.from(level, limit));
     }
 }
