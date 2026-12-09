@@ -47,7 +47,13 @@
 * **Regla de Negocio (Business Rule):**  
   `BR-TRG-02`: El sistema mantiene una cola de espera por cada nivel de Triage de II a V (cuatro colas, orden de llegada dentro de cada una). El orden de atención prioriza siempre el nivel de Triage (`II > III > IV > V`) y, dentro de un mismo nivel, el orden cronológico de ingreso al sistema. **Excepción:** un turno que haya excedido el tiempo límite de espera de su nivel (REQ-10) se atiende antes que los demás, aunque su nivel sea menos prioritario (REQ-11).
 
-  `BR-TRG-03`: Un paciente con un nivel de Triage I no pasa por el algoritmo de gestión de turno: no se le genera número de turno ni entrada en ninguna cola, y se atiende de inmediato. El nivel I se conserva como nivel de Triage del paciente.
+  `BR-TRG-03`: El procesamiento del resultado de Triage acepta los niveles I a V. Sin embargo, únicamente los niveles II a V participan en el algoritmo de asignación de turnos y gestión de colas.
+  Un paciente clasificado como Triage I requiere atención inmediata: se conserva su nivel de Triage como información del paciente, pero no se genera número de turno, no se crea ninguna entrada en la cola y no se incrementa ningún contador diario. El nivel I es un resultado válido de Triage, no un caso de datos inválidos.
+  La alerta a reanimación permanece fuera del alcance de este requerimiento (ver Q3).
+
+  **Persistencia de pacientes de Triage I:** aunque estos pacientes no reciben un turno, sus datos de identificación y su nivel de Triage se almacenan de forma persistente en la tabla `patient`. Por tanto, después de reiniciar la aplicación, su clasificación actual puede recuperarse desde la base de datos sin necesidad de generar un turno.
+
+  La recuperación del nivel actual no implica conservar un historial completo de reclasificaciones ni determinar el estado de atención médica del paciente.
 
   `BR-TRG-04`: El número de turno tiene la forma `T<nivel>-<NNN>` (ej. `T3-015`), donde `<nivel>` es el nivel de Triage (2 a 5) y `<NNN>` es un contador de tres dígitos **propio de ese nivel y de ese día**: `T3-015` es el decimoquinto turno de nivel 3 del día. Los contadores arrancan en `001` y se reinician cada día, a medianoche (ver Q1).
 
@@ -139,9 +145,10 @@
   * **Entonces** el sistema rechaza la solicitud con el error `PACIENTE_DUPLICADO`, no crea un segundo turno, el contador del nivel no avanza y el turno existente queda intacto.
 
 * **Escenario 5: Datos inválidos**
-  * **Dado** que la solicitud llega con un identificador de paciente vacío o con un nivel de Triage nulo o fuera del rango de 2 a 5,
+  * **Dado** que la solicitud llega con un identificador de paciente vacío o con un nivel de Triage nulo o fuera del rango de 1 a 5,
   * **Cuando** el sistema procesa la solicitud,
-  * **Entonces** la rechaza con el error `DATOS_INVALIDOS` y no escribe ningún dato (ni turno, ni entrada de cola, ni contador).
+  * **Entonces** la rechaza con el error `DATOS_INVALIDOS` y no escribe ningún dato (ni paciente, ni turno, ni entrada de cola, ni contador).<br>
+  _Nota_: Triage I es un nivel válido y se procesa conforme a BR-TRG-03 y al escenario 2. La generación de números de turno se limita exclusivamente a los niveles II a V.
 
 * **Escenario 6: Primer turno del día**
   * **Dado** que aún no se ha asignado ningún turno de nivel IV en el día actual,
