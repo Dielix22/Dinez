@@ -7,7 +7,9 @@ Date: 2026-11-13
 
 ## Status
 
-Proposed
+Accepted
+
+The Testcontainers part of decision 7, and the consequence about Docker, are superseded by [ADR-0010](ADR-0010-embedded-postgresql-tests.md).
 
 ## Context
 

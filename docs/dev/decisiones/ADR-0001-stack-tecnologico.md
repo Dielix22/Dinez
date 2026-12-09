@@ -11,7 +11,7 @@ Fecha: 2026-09-09
 
 ## Estado
 
-Propuesto
+Aceptado
 
 ## Contexto
 
