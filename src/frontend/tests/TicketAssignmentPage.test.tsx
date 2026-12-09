@@ -7,10 +7,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TicketAssignment, WaitingTicket } from "../src/api/tickets";
-import { MESSAGES } from "../src/i18n/messages";
+import i18n from "../src/i18n";
 import TicketAssignmentPage from "../src/pages/TicketAssignmentPage";
-
-const TEXT = MESSAGES.tickets;
 
 const WAITING_TICKET: WaitingTicket = {
   ticketDate: "2026-11-12",
@@ -71,22 +69,24 @@ function stubBackEnd(
 }
 
 function fillAndSubmitForm(level: string) {
-  fireEvent.change(screen.getByLabelText(TEXT.patientId), {
+  fireEvent.change(screen.getByLabelText(i18n.t("tickets.patientId")), {
     target: { value: "P-1001" },
   });
-  fireEvent.change(screen.getByLabelText(TEXT.document), {
+  fireEvent.change(screen.getByLabelText(i18n.t("tickets.document")), {
     target: { value: "79456123" },
   });
-  fireEvent.change(screen.getByLabelText(TEXT.firstName), {
+  fireEvent.change(screen.getByLabelText(i18n.t("tickets.firstName")), {
     target: { value: "Jorge" },
   });
-  fireEvent.change(screen.getByLabelText(TEXT.lastName), {
+  fireEvent.change(screen.getByLabelText(i18n.t("tickets.lastName")), {
     target: { value: "Castaño" },
   });
-  fireEvent.change(screen.getByLabelText(TEXT.level), {
+  fireEvent.change(screen.getByLabelText(i18n.t("tickets.level")), {
     target: { value: level },
   });
-  fireEvent.click(screen.getByRole("button", { name: TEXT.submit }));
+  fireEvent.click(
+    screen.getByRole("button", { name: i18n.t("tickets.submit") }),
+  );
 }
 
 describe("TicketAssignmentPage", () => {
@@ -111,7 +111,7 @@ describe("TicketAssignmentPage", () => {
 
     render(<TicketAssignmentPage />);
 
-    expect(await screen.findByText(TEXT.emptyQueue)).toBeVisible();
+    expect(await screen.findByText(i18n.t("tickets.emptyQueue"))).toBeVisible();
   });
 
   it("assigns a ticket, shows its number and refreshes the queue", async () => {
@@ -142,12 +142,12 @@ describe("TicketAssignmentPage", () => {
   it("explains that a level 1 patient goes to immediate care", async () => {
     stubBackEnd(jsonResponse(200, IMMEDIATE_CARE), []);
     render(<TicketAssignmentPage />);
-    await screen.findByText(TEXT.emptyQueue);
+    await screen.findByText(i18n.t("tickets.emptyQueue"));
 
     fillAndSubmitForm("1");
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      TEXT.immediateCare("P-1001"),
+      i18n.t("tickets.immediateCare", { patientId: "P-1001" }),
     );
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
@@ -161,7 +161,7 @@ describe("TicketAssignmentPage", () => {
     fillAndSubmitForm("3");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      MESSAGES.errors.PACIENTE_DUPLICADO,
+      i18n.t("errors.PACIENTE_DUPLICADO"),
     );
   });
 });
