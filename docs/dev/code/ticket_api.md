@@ -1,10 +1,12 @@
 # Ticket API
 
-|             |                                                                                                                                     |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Project** | Adres en Urgencias (repository `Dinez`)                                                                                             |
-| **Scope**   | HTTP contract for ticket assignment (REQ-04) and business logic contract for next patient selection and retirement (REQ-11, REQ-12) |
-| **Related** | REQ-04 v2 · REQ-11 · REQ-12 · BR-TRG-02 · 02 Interaction & Data Design v2 §1.1, §1.2 and §3 · ADR-0006 · ADR-0007 · ADR-0008        |
+
+| | |
+|---|---|
+| **Project** | Adres en Urgencias (repository `Dinez`) |
+| **Scope** | HTTP contract for ticket assignment (REQ-04) and business logic contract for next patient selection and retirement (REQ-11, REQ-12) |
+| **Related** | [REQ-04 v2](../../business/requirements/REQ-04_v2.md) · REQ-11 · REQ-12 · BR-TRG-02 · [02 Interaction & Data Design v2](../design/02_Interaction_and_Data_Design_v2.md) §1.1, §1.2 and §3 · [ADR-0006](../decisiones/ADR-0006-ticket-assignment-api.md) · [ADR-0007](../decisiones/ADR-0007-persistence-layer.md) · [ADR-0008](../decisiones/ADR-0008-backend-structure.md) · [ADR-0009](../decisiones/ADR-0009-orm-friendly-repositories.md) · [ADR-0010](../decisiones/ADR-0010-embedded-postgresql-tests.md) |
+
 
 ```mermaid
 flowchart LR
@@ -81,22 +83,30 @@ Answers `200` with the waiting tickets, most urgent level first and, within a le
 - The HTTP endpoint and frontend integration for next patient selection are outside the scope of SCRUM-31.
 - Concurrent retirement of the same ticket is protected by a conditional database update. Full serialization of concurrent queue selections is not guaranteed.
 
+
+
 ## 4. Where each part lives
 
 | Part | Code |
 | ---- | ---- |
-| Screen | `src/frontend/src/pages/TicketAssignmentPage.tsx` (route `/tickets`), calls in `src/api/tickets.ts`, texts in `src/i18n/messages.ts` |
+| Screen | `src/frontend/src/pages/TicketAssignmentPage.tsx` (route `/tickets`), calls in `src/api/tickets.ts`, texts in `src/i18n/locales/es.json` |
 | HTTP | `presentation/turn/TicketController`, `presentation/ApiExceptionHandler` |
 | Orchestration (store patient, then assign) | `service/turn/TicketAssignmentService` |
 | Ticket assignment result | `service/turn/TicketAssignmentResult` |
 | Wiring of the application components and hospital clock | `config/TurnConfig` |
-| Table `patient` | `persistence/turn/repository/JdbcPatientRepository` (interface `PatientRepository` in the same folder) |
-| Tables `ticket`, `ticket_counter`, `wait_limit` | `persistence/queue/repository/JdbcTicketRepository`, `persistence/turn/repository/JdbcTicketCounterRepository`, `persistence/wait/repository/JdbcWaitLimitRepository` (interfaces `TicketRepository`, `TicketCounterRepository`, `WaitLimitRepository` in the same folders) |
+| Table `patient` | `persistence/turn/repository/JdbcPatientRepository` |
+| Table `ticket` | `persistence/queue/repository/JdbcTicketRepository` |
+| Table `ticket_counter` | `persistence/turn/repository/JdbcTicketCounterRepository` |
+| Table `wait_limit` | `persistence/wait/repository/JdbcWaitLimitRepository`, backed by `SpringDataWaitLimitRepository` |
+| Entities (one per table, mapped with Spring Data JDBC) | `persistence/turn/entities/PatientEntity` and `TicketCounterEntity`, `persistence/queue/entities/TicketEntity` and `LevelQueueEntity`, `persistence/wait/entities/WaitLimitEntity` and `TriageLevelEntity` |
 | Ticket assignment | `service/turn/TicketAssigner` |
 | Priority queue management and next patient selection | `service/queue/PriorityQueueManager` |
 | Waiting time limits | `service/wait/WaitTimeManager` |
 
 Back-end paths are relative to `src/backend/src/main/java/com/adres/urgencias/`.
+
+Repository interfaces remain unchanged. The WaitLimit repository
+uses Spring Data JDBC according to ADR-0009.
 
 Tests:
 
@@ -105,8 +115,14 @@ Tests:
 - `PriorityQueueManagerTest`: queue management, patient selection and retirement.
 - `WaitTimeManagerTest`: waiting time limits.
 - `PersistenceIntegrationTest`: database integration.
+- `EntityMappingIntegrationTest`: persistence entity mapping.
 - `TicketControllerTest`: HTTP status codes and JSON responses.
 - `TicketAssignmentPage.test.tsx`: frontend screen behaviour.
+
+Business logic unit tests use in-memory repositories.
+Database integration tests use embedded PostgreSQL according
+to ADR-0010 and do not require Docker.
+
 
 
 ## 5. Next patient selection and retirement (SCRUM-31)
@@ -174,6 +190,22 @@ Example (using the default waiting time limits):
 
 Selected patient: `PAT-3`, because this patient has the
 greatest exceeded waiting time.
+
+
+#### Future consideration: patient reclassification (REQ-05)
+
+The current algorithm evaluates only the first waiting ticket
+of each triage level, following sequence diagram §1.2.
+
+When REQ-05 is implemented, a reclassified ticket may retain
+its original arrival time while moving to the end of another
+queue. Consequently, an overdue ticket behind the first
+position could be missed.
+
+The selection rules and their interaction with FIFO ordering
+must be reviewed as part of REQ-05, with additional unit
+tests covering overdue reclassified patients.
+
 
 ### 5.3. Interaction between layers
 
@@ -243,6 +275,20 @@ infinite retry loops.
 Full serialization of concurrent queue selections is
 outside the scope of this implementation.
 
+#### Future HTTP integration (SCRUM-28)
+
+Retry exhaustion currently results in an IllegalStateException
+when patients remain in the waiting queue.
+
+The next-patient endpoint should map this specific concurrency
+failure to HTTP 409 Conflict, with a stable error code and a
+message indicating that the operation can be retried.
+
+A dedicated concurrency exception should be considered to
+distinguish retry exhaustion from other internal state errors.
+
+HTTP exception mapping remains outside the scope of SCRUM-31.
+
 ### 5.5. Time management
 
 `PriorityQueueManager` receives a `java.time.Clock`
@@ -290,17 +336,27 @@ layer's response to a failed retirement operation.
 Actual concurrent database updates are covered separately
 by the persistence integration tests.
 
+
 ### 5.7. Validation
 
-Local validation results:
+Backend CI validation after merging main
+(commit `5810a4b`):
 
-- PriorityQueueManagerTest: 13 tests passed.
-- Logic unit tests: 29 tests passed.
-- Full backend suite: 65 tests passed.
-- Failures: 0.
-- Errors: 0.
-- Skipped: 0.
-- Maven package: BUILD SUCCESS.
+| Test suite | Passed | Failures | Errors | Skipped |
+| --- | ---: | ---: | ---: | ---: |
+| PriorityQueueManagerTest | 13 | 0 | 0 | 0 |
+| Logic unit tests | 29 | 0 | 0 | 0 |
+| PersistenceIntegrationTest | 14 | 0 | 0 | 0 |
+| EntityMappingIntegrationTest | 5 | 0 | 0 | 0 |
+| Full backend suite | 76 | 0 | 0 | 0 |
+
+- Backend CI: BUILD SUCCESS.
+- JDK 25.
+- Database integration tests: embedded PostgreSQL 17.
+- PriorityQueueManagerTest execution time: 0.031 seconds.
+
+[Backend CI execution](https://github.com/Dielix22/Dinez/actions/runs/48415458792)
+
 
 ### 5.8. Scope
 
