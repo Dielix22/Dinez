@@ -24,6 +24,8 @@ Select **two** important use cases from your own project that involve meaningful
 
 ### 1.1 Añadir un paciente a la cola de espera — from requirement REQ-04
 
+_Precondición de alcance_: este diagrama representa exclusivamente la asignación de turnos a pacientes clasificados en los niveles de Triage II a V. El nivel I es un resultado válido de Triage, pero no participa en esta interacción, ya que requiere atención inmediata sin generar turno, entrada de cola ni incremento de contador (BR-TRG-03 de REQ-04).
+
 *Alcance: módulo "Gestión de turno" (Asignador de turno, Gestionador de cola de prioridad). Triage es un modulo externo a este módulo.*
 
 ```mermaid

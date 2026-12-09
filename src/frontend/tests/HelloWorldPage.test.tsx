@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
+import i18n from "../src/i18n";
 import HelloWorldPage from "../src/pages/HelloWorldPage";
-import { MESSAGES } from "../src/i18n/messages";
 
 function renderPage() {
   render(
@@ -19,7 +19,7 @@ describe("HelloWorldPage", () => {
     renderPage();
 
     expect(
-      screen.getByRole("heading", { name: MESSAGES.helloWorld }),
+      screen.getByRole("heading", { name: i18n.t("helloWorld") }),
     ).toBeInTheDocument();
   });
 
@@ -27,7 +27,7 @@ describe("HelloWorldPage", () => {
     renderPage();
 
     expect(
-      screen.getByRole("link", { name: MESSAGES.home.goToTickets }),
+      screen.getByRole("link", { name: i18n.t("home.goToTickets") }),
     ).toHaveAttribute("href", "/tickets");
   });
 });

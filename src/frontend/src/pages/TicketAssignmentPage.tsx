@@ -13,15 +13,15 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { assignTicket, listWaitingTickets, toApiError } from "../api/tickets";
 import type { TicketAssignment, WaitingTicket } from "../api/tickets";
-import { MESSAGES, errorMessage } from "../i18n/messages";
+import { DATE_LOCALE, errorMessage } from "../i18n";
 
-const TEXT = MESSAGES.tickets;
-const LEVELS = Object.entries(TEXT.levels);
+const LEVELS = ["1", "2", "3", "4", "5"] as const;
 const DEFAULT_LEVEL = "3";
-const LOCALE = "es-CO";
 
 const EMPTY_FORM = {
   patientId: "",
@@ -38,19 +38,22 @@ interface Feedback {
 
 // Date and time: after midnight the queue can still hold tickets of the previous day.
 function formatArrival(instant: string): string {
-  return new Date(instant).toLocaleString(LOCALE, { hour12: false });
+  return new Date(instant).toLocaleString(DATE_LOCALE, { hour12: false });
 }
 
-function toFeedback(assignment: TicketAssignment): Feedback {
+function toFeedback(assignment: TicketAssignment, t: TFunction): Feedback {
   if (assignment.immediateCare || assignment.ticketNumber === null) {
     return {
       severity: "warning",
-      text: TEXT.immediateCare(assignment.patientId),
+      text: t("tickets.immediateCare", { patientId: assignment.patientId }),
     };
   }
   return {
     severity: "success",
-    text: TEXT.assigned(assignment.ticketNumber, assignment.position ?? 0),
+    text: t("tickets.assigned", {
+      ticketNumber: assignment.ticketNumber,
+      position: assignment.position ?? 0,
+    }),
   };
 }
 
@@ -59,6 +62,7 @@ function toFeedback(assignment: TicketAssignment): Feedback {
  * the ticket assigner and shows the assigned ticket and the waiting queue.
  */
 export default function TicketAssignmentPage() {
+  const { t } = useTranslation();
   const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -95,7 +99,7 @@ export default function TicketAssignmentPage() {
         ...form,
         level: Number(form.level),
       });
-      setFeedback(toFeedback(assignment));
+      setFeedback(toFeedback(assignment, t));
       setForm({ ...EMPTY_FORM, level: form.level });
       await loadQueue();
     } catch (error) {
@@ -111,15 +115,15 @@ export default function TicketAssignmentPage() {
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
       <Typography variant="h4" component="h1">
-        {TEXT.title}
+        {t("tickets.title")}
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
-        {TEXT.subtitle}
+        {t("tickets.subtitle")}
       </Typography>
 
       <Paper variant="outlined" sx={{ p: 3, mb: 3 }}>
         <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
-          {TEXT.formTitle}
+          {t("tickets.formTitle")}
         </Typography>
         <form onSubmit={handleSubmit} noValidate>
           <Stack spacing={2}>
@@ -128,7 +132,7 @@ export default function TicketAssignmentPage() {
                 fullWidth
                 autoFocus
                 name="patientId"
-                label={TEXT.patientId}
+                label={t("tickets.patientId")}
                 value={form.patientId}
                 onChange={handleChange}
                 autoComplete="off"
@@ -136,7 +140,7 @@ export default function TicketAssignmentPage() {
               <TextField
                 fullWidth
                 name="document"
-                label={TEXT.document}
+                label={t("tickets.document")}
                 value={form.document}
                 onChange={handleChange}
                 autoComplete="off"
@@ -146,7 +150,7 @@ export default function TicketAssignmentPage() {
               <TextField
                 fullWidth
                 name="firstName"
-                label={TEXT.firstName}
+                label={t("tickets.firstName")}
                 value={form.firstName}
                 onChange={handleChange}
                 autoComplete="off"
@@ -154,7 +158,7 @@ export default function TicketAssignmentPage() {
               <TextField
                 fullWidth
                 name="lastName"
-                label={TEXT.lastName}
+                label={t("tickets.lastName")}
                 value={form.lastName}
                 onChange={handleChange}
                 autoComplete="off"
@@ -163,14 +167,14 @@ export default function TicketAssignmentPage() {
             <TextField
               select
               name="level"
-              label={TEXT.level}
+              label={t("tickets.level")}
               value={form.level}
               onChange={handleChange}
               slotProps={{ select: { native: true } }}
             >
-              {LEVELS.map(([level, name]) => (
+              {LEVELS.map((level) => (
                 <option key={level} value={level}>
-                  {name}
+                  {t(`tickets.levels.${level}`)}
                 </option>
               ))}
             </TextField>
@@ -180,7 +184,7 @@ export default function TicketAssignmentPage() {
               disabled={submitting}
               sx={{ alignSelf: "flex-start" }}
             >
-              {submitting ? TEXT.submitting : TEXT.submit}
+              {submitting ? t("tickets.submitting") : t("tickets.submit")}
             </Button>
             {feedback && (
               <Alert
@@ -196,25 +200,27 @@ export default function TicketAssignmentPage() {
 
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
-          {TEXT.queueTitle}
+          {t("tickets.queueTitle")}
         </Typography>
         {queueError && <Alert severity="error">{queueError}</Alert>}
         {!queueError && loading && (
-          <Typography color="text.secondary">{TEXT.loading}</Typography>
+          <Typography color="text.secondary">{t("tickets.loading")}</Typography>
         )}
         {!queueError && !loading && queue.length === 0 && (
-          <Typography color="text.secondary">{TEXT.emptyQueue}</Typography>
+          <Typography color="text.secondary">
+            {t("tickets.emptyQueue")}
+          </Typography>
         )}
         {queue.length > 0 && (
           <TableContainer>
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell>{TEXT.columns.ticketNumber}</TableCell>
-                  <TableCell>{TEXT.columns.level}</TableCell>
-                  <TableCell>{TEXT.columns.position}</TableCell>
-                  <TableCell>{TEXT.columns.patientId}</TableCell>
-                  <TableCell>{TEXT.columns.arrivalTime}</TableCell>
+                  <TableCell>{t("tickets.columns.ticketNumber")}</TableCell>
+                  <TableCell>{t("tickets.columns.level")}</TableCell>
+                  <TableCell>{t("tickets.columns.position")}</TableCell>
+                  <TableCell>{t("tickets.columns.patientId")}</TableCell>
+                  <TableCell>{t("tickets.columns.arrivalTime")}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>

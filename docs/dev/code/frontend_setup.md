@@ -76,11 +76,14 @@ src/frontend/
 │   ├── App.tsx             # router: maps URLs to pages
 │   ├── pages/              # one component per screen (HelloWorldPage.tsx, TicketAssignmentPage.tsx)
 │   ├── api/                # calls to the back end (tickets.ts)
-│   └── i18n/messages.ts    # all user-facing text (Spanish)
+│   └── i18n/
+│       ├── index.ts        # i18next setup, errorMessage(code)
+│       ├── i18next.d.ts    # types the translation keys
+│       └── locales/es.json # all user-facing text (Spanish)
 └── tests/                  # tests, mirroring src/ (HelloWorldPage.test.tsx)
 ```
 
-Technologies: React, TypeScript, Vite, React Router and Material UI (MUI). The reasons are in [ADR-0003](../decisiones/ADR-0003-frontend-tooling.md).
+Technologies: React, TypeScript, Vite, React Router and Material UI (MUI). The reasons are in [ADR-0003](../decisiones/ADR-0003-frontend-tooling.md). User-facing text goes through [i18next](https://www.i18next.com/) and [react-i18next](https://react.i18next.com/), so that other languages can be added later without touching the components.
 
 ---
 
@@ -88,7 +91,9 @@ Technologies: React, TypeScript, Vite, React Router and Material UI (MUI). The r
 
 These rules come from [03 Coding Conventions](../03_coding_conventions.md):
 
-- **Language:** code, comments and identifiers are in English. Text shown to users is Spanish and lives only in `src/i18n/messages.ts`; never write it directly in a component.
+- **Language:** code, comments and identifiers are in English. Text shown to users is Spanish and lives only in `src/i18n/locales/es.json`; never write it directly in a component.
+- **Showing a text:** add it to `es.json` under the key of its screen, then read it with `const { t } = useTranslation();` and `t("tickets.title")`. Values go in `{{placeholders}}` and are passed by name: `t("tickets.assigned", { ticketNumber, position })`. Keys are type-checked, so `npm run build` fails on a missing or misspelt key. Outside a component (and in tests), use `i18n.t(...)` from `src/i18n`.
+- **Adding a language (later):** add `src/i18n/locales/<code>.json` with the same keys, register it in `resources` and `supportedLngs` in `src/i18n/index.ts`, and choose how the language is selected. Spanish stays the fallback.
 - **Naming:** components and their files in `PascalCase`, one component per file (`PriorityQueue.tsx`); hooks start with `use`; variables and props in `camelCase`; constants in `UPPER_SNAKE_CASE`. Domain terms are the same as in the back end (a `Ticket` is a `Ticket`).
 - **No business rules in the UI.** The back end is the source of truth; components display data and send user actions.
 - **Adding a page:** create `src/pages/MyPage.tsx`, add a `<Route>` in `src/App.tsx`, and add a test in `tests/`.

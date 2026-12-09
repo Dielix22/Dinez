@@ -7,7 +7,7 @@ Date: 2026-11-25
 
 ## Status
 
-Proposed
+Accepted
 
 Supersedes the parts of [ADR-0007](ADR-0007-persistence-layer.md) about the location of the repository interfaces and their adapters (decisions 1 and 2). The rest of ADR-0007 remains valid.
 

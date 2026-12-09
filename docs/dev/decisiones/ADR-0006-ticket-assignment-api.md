@@ -7,7 +7,7 @@ Date: 2026-11-12
 
 ## Status
 
-Proposed
+Accepted
 
 > Number 0005 is used by the deployment ADR of pull request #34.
 

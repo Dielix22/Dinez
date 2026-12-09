@@ -1,15 +1,13 @@
 package com.adres.urgencias;
 
-import com.adres.urgencias.persistence.PostgresContainerConfiguration;
+import com.adres.urgencias.persistence.EmbeddedPostgresConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
-/** The whole application starts on PostgreSQL with the real migrations (ADR-0007). */
-@Testcontainers(disabledWithoutDocker = true)
+/** The whole application starts on PostgreSQL with the real migrations (ADR-0010). */
 @SpringBootTest
-@Import(PostgresContainerConfiguration.class)
+@Import(EmbeddedPostgresConfiguration.class)
 class BackendApplicationTests {
 
 	@Test
