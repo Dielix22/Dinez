@@ -35,6 +35,9 @@ public class JdbcTicketRepository implements TicketRepository {
 
     @Override
     public Ticket save(Ticket ticket) {
+        if (ticket.getTicketId().isPresent()) {
+            throw new InvalidDataException("Cannot insert a ticket that already has an id");
+        }
         try {
             return repository.save(TicketEntity.from(ticket)).toTicket();
         } catch (DbActionExecutionException e) {

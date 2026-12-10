@@ -104,9 +104,9 @@ Answers:
 | Orchestration (store patient, then assign) | `service/turn/TicketAssignmentService` |
 | Ticket assignment result | `service/turn/TicketAssignmentResult` |
 | Wiring of the application components and hospital clock | `config/TurnConfig` |
-| Table `patient` | `persistence/turn/repository/JdbcPatientRepository` |
-| Table `ticket` | `persistence/queue/repository/JdbcTicketRepository` |
-| Table `ticket_counter` | `persistence/turn/repository/JdbcTicketCounterRepository` |
+| Table `patient` | `persistence/turn/repository/JdbcPatientRepository`, backed by `SpringDataPatientRepository` |
+| Table `ticket` | `persistence/queue/repository/JdbcTicketRepository`, backed by `SpringDataTicketRepository` |
+| Table `ticket_counter` | `persistence/turn/repository/JdbcTicketCounterRepository`, backed by `SpringDataTicketCounterRepository` |
 | Table `wait_limit` | `persistence/wait/repository/JdbcWaitLimitRepository`, backed by `SpringDataWaitLimitRepository` |
 | Entities (one per table, mapped with Spring Data JDBC) | `persistence/turn/entities/PatientEntity` and `TicketCounterEntity`, `persistence/queue/entities/TicketEntity` and `LevelQueueEntity`, `persistence/wait/entities/WaitLimitEntity` and `TriageLevelEntity` |
 | Ticket assignment | `service/turn/TicketAssigner` |
@@ -115,8 +115,8 @@ Answers:
 
 Back-end paths are relative to `src/backend/src/main/java/com/adres/urgencias/`.
 
-Repository interfaces remain unchanged. The WaitLimit repository
-uses Spring Data JDBC according to ADR-0009.
+Repository interfaces remain unchanged. All four persistence adapters
+use Spring Data JDBC over their entity classes according to ADR-0009.
 
 Tests:
 
@@ -380,5 +380,3 @@ module are outside the scope of this task.
 The tie-breaking rule for equal exceeded waiting times
 and the maximum of three retirement attempts are
 implementation decisions subject to team review.
-
-
