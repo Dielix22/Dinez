@@ -11,6 +11,7 @@ import com.adres.urgencias.turn.domain.Patient;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -101,14 +102,13 @@ public class TicketAssignmentService {
         return value == null ? null : value.trim();
     }
 
-/**
-     * Temporary operation (SCRUM-30): marks the next waiting patient as attended and returns
-     * their ticket, or empty if the queue has no waiting patients.
+    /**
+     * Calls the next patient (REQ-11, REQ-12): the most urgent waiting ticket, unless a ticket has
+     * exceeded its wait limit, which then goes first. The ticket is marked as attended and returned,
+     * or the result is empty if no patient is waiting.
      */
     @Transactional
-    public java.util.Optional<WaitingTicket> attendNextPatient() {
-        return priorityQueueManager
-                .attendNext(LocalDateTime.now(clock))
-                .map(this::toWaitingTicket);
+    public Optional<WaitingTicket> attendNextPatient() {
+        return priorityQueueManager.nextPatient().map(this::toWaitingTicket);
     }
 }

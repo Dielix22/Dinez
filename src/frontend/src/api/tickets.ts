@@ -82,7 +82,7 @@ export function listWaitingTickets(): Promise<WaitingTicket[]> {
 
 /**
  * Calls the next patient: POST /api/tickets/next takes the most urgent waiting
- * ticket out of the queue. Resolves to null when nobody is waiting (204, no body).
+ * ticket out of the queue, or first one that exceeded its wait limit (REQ-11). Resolves to null when nobody is waiting (204, no body).
  */
 export function attendNextPatient(): Promise<WaitingTicket | null> {
   return request<WaitingTicket | null>(`${TICKETS_URL}/next`, {

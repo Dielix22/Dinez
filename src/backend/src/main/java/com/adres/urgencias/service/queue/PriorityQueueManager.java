@@ -161,30 +161,4 @@ public class PriorityQueueManager {
     }
     return selected;
   }
-
-  /**
-   * Dequeues the highest-priority waiting ticket in triage-level and arrival order (BR-TRG-02;
-   * temporary SCRUM-30 before REQ-11 wait-limit override) and marks it as attended.
-   *
-   * @return the retired ticket, or empty if no patient is waiting
-   */
-  public Optional<Ticket> attendNext(LocalDateTime attendedAt) {
-    if (attendedAt == null) {
-      throw new InvalidDataException("Attended time must not be null");
-    }
-    for (Ticket candidate : tickets.findWaitingOrdered()) {
-      long ticketId =
-          candidate
-              .getTicketId()
-              .orElseThrow(
-                  () ->
-                      new InvalidDataException(
-                          "Waiting ticket must have a persisted id"));
-      if (tickets.markAttended(ticketId, attendedAt)) {
-        candidate.retire(attendedAt);
-        return Optional.of(candidate);
-      }
-    }
-    return Optional.empty();
-  }
 }

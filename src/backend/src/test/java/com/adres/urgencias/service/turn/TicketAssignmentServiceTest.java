@@ -18,11 +18,13 @@ import com.adres.urgencias.testsupport.InMemoryWaitLimitRepository;
 import com.adres.urgencias.turn.application.WaitingTicket;
 import com.adres.urgencias.turn.domain.Patient;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -38,10 +40,11 @@ class TicketAssignmentServiceTest {
 
     private InMemoryPatientRepository patients;
     private TicketAssignmentService service;
+    private MutableClock clock;
 
     @BeforeEach
     void setUp() {
-        Clock clock = Clock.fixed(NOW, HOSPITAL_ZONE);
+        clock = new MutableClock(NOW, HOSPITAL_ZONE);
         PriorityQueueManager priorityQueueManager =
                 new PriorityQueueManager(
                         new InMemoryTicketRepository(),
@@ -168,6 +171,49 @@ class TicketAssignmentServiceTest {
         assertTrue(patients.isEmpty());
     }
 
+    // REQ-11: a ticket that exceeded its wait limit is called before a more urgent level.
+    @Test
+    void attendNextPatientCallsFirstATicketThatExceededItsWaitLimit() {
+        // Arrange: level 4 (limit 120 min) has waited 150 min; level 2 (limit 30 min) only 1 min.
+        assign("P-4", 4);
+        clock.advance(Duration.ofMinutes(149));
+        assign("P-2", 2);
+        clock.advance(Duration.ofMinutes(1));
+
+        // Act
+        Optional<WaitingTicket> called = service.attendNextPatient();
+
+        // Assert
+        assertEquals("T4-001", called.orElseThrow().ticketNumber());
+        List<String> waiting =
+                service.listWaitingTickets().stream().map(WaitingTicket::ticketNumber).toList();
+        assertEquals(List.of("T2-001"), waiting);
+    }
+
+    // BR-TRG-02: with no limit exceeded, the most urgent level goes first.
+    @Test
+    void attendNextPatientCallsTheMostUrgentLevelWhenNoLimitIsExceeded() {
+        // Arrange
+        assign("P-4", 4);
+        assign("P-2", 2);
+
+        // Act
+        Optional<WaitingTicket> called = service.attendNextPatient();
+
+        // Assert
+        assertEquals("T2-001", called.orElseThrow().ticketNumber());
+        assertEquals(1, service.listWaitingTickets().size());
+    }
+
+    @Test
+    void attendNextPatientIsEmptyWhenNobodyIsWaiting() {
+        // Act
+        Optional<WaitingTicket> called = service.attendNextPatient();
+
+        // Assert
+        assertTrue(called.isEmpty());
+    }
+
     /** Fake storage: no database. */
     private static final class InMemoryPatientRepository implements PatientRepository {
 
@@ -184,6 +230,37 @@ class TicketAssignmentServiceTest {
 
         boolean isEmpty() {
             return patients.isEmpty();
+        }
+    }
+
+    /** Clock the tests move forward, to make a ticket exceed its wait limit. */
+    private static final class MutableClock extends Clock {
+
+        private Instant instant;
+        private final ZoneId zone;
+
+        MutableClock(Instant instant, ZoneId zone) {
+            this.instant = instant;
+            this.zone = zone;
+        }
+
+        void advance(Duration duration) {
+            instant = instant.plus(duration);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return zone;
+        }
+
+        @Override
+        public Clock withZone(ZoneId newZone) {
+            return new MutableClock(instant, newZone);
+        }
+
+        @Override
+        public Instant instant() {
+            return instant;
         }
     }
 }
