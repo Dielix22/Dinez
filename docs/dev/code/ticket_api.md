@@ -75,7 +75,7 @@ Answers `200` with the waiting tickets, most urgent level first and, within a le
 ```
 ## 3. Attend the next patient (temporary) — POST /api/tickets/next
 
-Temporary endpoint (SCRUM-30) used while the medical care module is not implemented yet. It dequeues the highest-priority waiting ticket (most urgent level first, then order of arrival) and sets its exit_time in the database.
+Temporary endpoint (SCRUM-30) used while the medical care module is not implemented yet. It calls `PriorityQueueManager.nextPatient()` (REQ-11, REQ-12): the first ticket of the most urgent level, unless the first ticket of another level has exceeded its wait limit (the one that exceeded it the most goes first). The selected ticket's exit_time is set in the database.
 
 Answers:
 
@@ -90,7 +90,7 @@ Answers:
 - Ticket assignment uses a transaction covering the patient, counter and ticket. Concurrent ticket assignments are coordinated through database counter row locks.
 - Wait limits are read from `wait_limit`, but no API edits them yet (REQ-10).
 - Next patient selection and retirement (REQ-11, REQ-12) are implemented in the business logic layer through `PriorityQueueManager.nextPatient()`.
-- The HTTP endpoint and frontend integration for next patient selection are outside the scope of SCRUM-31.
+- `POST /api/tickets/next` uses `nextPatient()`. If its retries are exhausted under concurrent calls, the `IllegalStateException` is not mapped yet and the API answers `500` (see the SCRUM-28 note below).
 - Concurrent retirement of the same ticket is protected by a conditional database update. Full serialization of concurrent queue selections is not guaranteed.
 
 
