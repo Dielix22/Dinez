@@ -353,8 +353,27 @@ class PersistenceIntegrationTest {
                                         TriageLevel.LEVEL_3,
                                         2,
                                         null)));
+        Ticket modifiedCopy =
+                new Ticket(
+                        saved.getTicketId().orElseThrow(),
+                        day,
+                        "T3-999",
+                        "P-DUP",
+                        arrival,
+                        TriageLevel.LEVEL_2,
+                        99,
+                        null);
+        assertThrows(InvalidDataException.class, () -> tickets.save(modifiedCopy));
 
-        assertThrows(InvalidDataException.class, () -> tickets.save(saved));
+        List<Ticket> waiting = tickets.findWaitingOrdered();
+        assertEquals(1, waiting.size());
+        Ticket persisted = waiting.get(0);
+        assertEquals(saved.getTicketId(), persisted.getTicketId());
+        assertEquals("T3-001", persisted.getTicketNumber());
+        assertEquals(TriageLevel.LEVEL_3, persisted.getLevel());
+        assertEquals(1, persisted.getPosition());
+        assertTrue(persisted.isWaiting());
+        assertEquals(1, ticketCount());
     }
 
     // ADR-0009: patient upsert keeps original created_at while updating mutable fields.
