@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { assignTicket, listWaitingTickets, toApiError } from "../api/tickets";
 import type { TicketAssignment, WaitingTicket } from "../api/tickets";
+import AttendNextPatient from "../components/AttendNextPatient";
 import { DATE_LOCALE, errorMessage } from "../i18n";
 
 const LEVELS = ["1", "2", "3", "4", "5"] as const;
@@ -60,6 +61,8 @@ function toFeedback(assignment: TicketAssignment, t: TFunction): Feedback {
 /**
  * REQ-04: plays the role of Triage. It sends a patient and a triage level to
  * the ticket assigner and shows the assigned ticket and the waiting queue.
+ * SCRUM-28: also hosts the temporary control that attends the next patient, so
+ * the whole flow can be demonstrated on one screen.
  */
 export default function TicketAssignmentPage() {
   const { t } = useTranslation();
@@ -197,6 +200,8 @@ export default function TicketAssignmentPage() {
           </Stack>
         </form>
       </Paper>
+
+      <AttendNextPatient onAttended={loadQueue} />
 
       <Paper variant="outlined" sx={{ p: 3 }}>
         <Typography variant="h6" component="h2" sx={{ mb: 2 }}>

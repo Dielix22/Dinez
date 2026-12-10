@@ -32,6 +32,13 @@
       "arrivalTime": "Llegada"
     },
     "assigned": "Turno asignado: {{ticketNumber}}. Posición {{position}} en la cola de su nivel.",
+    "next": {
+      "title": "Atención del siguiente paciente",
+      "submit": "Llamar al siguiente paciente",
+      "submitting": "Llamando…",
+      "attended": "Paciente atendido: turno {{ticketNumber}}, paciente {{patientId}}, nivel {{level}}.",
+      "empty": "No hay pacientes en espera."
+    },
     "immediateCare": "Paciente {{patientId}} en nivel 1: pasa a atención inmediata, sin turno."
   },
   "errors": {

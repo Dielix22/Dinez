@@ -35,7 +35,9 @@ export interface WaitingTicket {
 export const CONNECTION_ERROR = "CONNECTION_ERROR";
 export const UNEXPECTED_ERROR = "UNEXPECTED_ERROR";
 
+const HTTP_NO_CONTENT = 204;
 const TICKETS_URL = "/api/tickets";
+const NEXT_TICKET_URL = `${TICKETS_URL}/next`;
 
 /** Failure with the stable error code returned by the back end. */
 export class ApiError extends Error {
@@ -58,6 +60,9 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new ApiError(CONNECTION_ERROR);
   }
+  if (response.status === HTTP_NO_CONTENT) {
+    return null as T;
+  }
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const failure = body as { code?: string } | null;
@@ -78,4 +83,12 @@ export function assignTicket(
 
 export function listWaitingTickets(): Promise<WaitingTicket[]> {
   return request<WaitingTicket[]>(TICKETS_URL);
+}
+
+/**
+ * Temporary route (SCRUM-30) standing in for the medical care module: attends
+ * the next patient in priority order. Resolves to null when the queue is empty.
+ */
+export function attendNextPatient(): Promise<WaitingTicket | null> {
+  return request<WaitingTicket | null>(NEXT_TICKET_URL, { method: "POST" });
 }

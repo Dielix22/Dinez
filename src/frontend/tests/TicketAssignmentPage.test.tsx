@@ -139,6 +139,34 @@ describe("TicketAssignmentPage", () => {
     });
   });
 
+  it("attends the next patient and removes it from the queue", async () => {
+    let attended = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          attended = true;
+          return Promise.resolve(jsonResponse(200, WAITING_TICKET));
+        }
+        return Promise.resolve(
+          jsonResponse(200, attended ? [] : [WAITING_TICKET]),
+        );
+      }),
+    );
+    render(<TicketAssignmentPage />);
+    await screen.findByText(WAITING_TICKET.ticketNumber);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: i18n.t("tickets.next.submit") }),
+    );
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      WAITING_TICKET.ticketNumber,
+    );
+    expect(await screen.findByText(i18n.t("tickets.emptyQueue"))).toBeVisible();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
   it("explains that a level 1 patient goes to immediate care", async () => {
     stubBackEnd(jsonResponse(200, IMMEDIATE_CARE), []);
     render(<TicketAssignmentPage />);
