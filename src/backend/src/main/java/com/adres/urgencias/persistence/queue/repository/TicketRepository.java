@@ -20,6 +20,8 @@ public interface TicketRepository {
     /**
      * Inserts the ticket and returns it with its generated id.
      *
+     * @throws com.adres.urgencias.shared.domain.InvalidDataException if {@code ticket} already has
+     *     an assigned id (insert-only contract)
      * @throws com.adres.urgencias.shared.domain.DuplicatePatientException if the patient already
      *     has a waiting ticket (concurrent request)
      */
