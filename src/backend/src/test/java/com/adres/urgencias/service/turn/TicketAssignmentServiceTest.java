@@ -45,7 +45,8 @@ class TicketAssignmentServiceTest {
         PriorityQueueManager priorityQueueManager =
                 new PriorityQueueManager(
                         new InMemoryTicketRepository(),
-                        new WaitTimeManager(new InMemoryWaitLimitRepository()));
+                        new WaitTimeManager(new InMemoryWaitLimitRepository()),
+                        clock);
         TicketAssigner ticketAssigner =
                 new TicketAssigner(
                         priorityQueueManager, new InMemoryTicketCounterRepository(), clock);
