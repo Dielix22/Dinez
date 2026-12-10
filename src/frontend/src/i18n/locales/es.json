@@ -24,6 +24,8 @@
     "queueTitle": "Cola de espera",
     "emptyQueue": "No hay pacientes en espera.",
     "loading": "Cargando…",
+    "callNext": "Llamar siguiente paciente",
+    "calling": "Llamando…",
     "columns": {
       "ticketNumber": "Turno",
       "level": "Nivel",
@@ -32,7 +34,9 @@
       "arrivalTime": "Llegada"
     },
     "assigned": "Turno asignado: {{ticketNumber}}. Posición {{position}} en la cola de su nivel.",
-    "immediateCare": "Paciente {{patientId}} en nivel 1: pasa a atención inmediata, sin turno."
+    "immediateCare": "Paciente {{patientId}} en nivel 1: pasa a atención inmediata, sin turno.",
+    "called": "Paciente llamado: turno {{ticketNumber}} (nivel {{level}}), registro {{patientId}}.",
+    "nobodyToCall": "No hay pacientes en espera para llamar."
   },
   "errors": {
     "DATOS_INVALIDOS": "Faltan datos o alguno no es válido. Revisa el formulario.",

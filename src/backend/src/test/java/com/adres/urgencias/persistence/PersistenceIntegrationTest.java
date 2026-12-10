@@ -7,14 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.adres.urgencias.persistence.queue.repository.TicketRepository;
+import com.adres.urgencias.persistence.turn.repository.PatientRepository;
 import com.adres.urgencias.persistence.turn.repository.TicketCounterRepository;
 import com.adres.urgencias.persistence.wait.repository.WaitLimitRepository;
 import com.adres.urgencias.service.turn.TicketAssignmentResult;
 import com.adres.urgencias.service.turn.TicketAssignmentService;
 import com.adres.urgencias.shared.domain.DuplicatePatientException;
 import com.adres.urgencias.shared.domain.InvalidDataException;
+import com.adres.urgencias.shared.domain.Ticket;
 import com.adres.urgencias.shared.domain.TriageLevel;
 import com.adres.urgencias.turn.application.WaitingTicket;
+import com.adres.urgencias.turn.domain.Patient;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -52,6 +55,7 @@ class PersistenceIntegrationTest {
     @Autowired private JdbcClient jdbc;
     @Autowired private TransactionTemplate transaction;
     @Autowired private TicketRepository tickets;
+    @Autowired private PatientRepository patients;
 
     @BeforeEach
     void cleanTables() {
@@ -316,6 +320,101 @@ class PersistenceIntegrationTest {
         assertEquals(0, counterCount);
         assertTrue(service.listWaitingTickets().isEmpty());
     }
+    // ADR-0009: direct repository save translates uq_ticket_waiting_patient into DuplicatePatientException
+    // and rejects tickets that already have an id (insert-only contract).
+    @Test
+    void ticketRepositoryTranslatesWaitingDuplicateAndRejectsExistingId() {
+        LocalDate day = LocalDate.of(2026, 11, 12);
+        LocalDateTime arrival = LocalDateTime.of(2026, 11, 12, 10, 0);
+        patients.save(new Patient("P-DUP", "79456123", "Jorge", "Castano", TriageLevel.LEVEL_3, arrival));
+
+        Ticket saved =
+                tickets.save(
+                        new Ticket(
+                                null,
+                                day,
+                                "T3-001",
+                                "P-DUP",
+                                arrival,
+                                TriageLevel.LEVEL_3,
+                                1,
+                                null));
+
+        assertThrows(
+                DuplicatePatientException.class,
+                () ->
+                        tickets.save(
+                                new Ticket(
+                                        null,
+                                        day,
+                                        "T3-002",
+                                        "P-DUP",
+                                        arrival.plusMinutes(1),
+                                        TriageLevel.LEVEL_3,
+                                        2,
+                                        null)));
+        Ticket modifiedCopy =
+                new Ticket(
+                        saved.getTicketId().orElseThrow(),
+                        day,
+                        "T3-999",
+                        "P-DUP",
+                        arrival,
+                        TriageLevel.LEVEL_2,
+                        99,
+                        null);
+        assertThrows(InvalidDataException.class, () -> tickets.save(modifiedCopy));
+
+        List<Ticket> waiting = tickets.findWaitingOrdered();
+        assertEquals(1, waiting.size());
+        Ticket persisted = waiting.get(0);
+        assertEquals(saved.getTicketId(), persisted.getTicketId());
+        assertEquals("T3-001", persisted.getTicketNumber());
+        assertEquals(TriageLevel.LEVEL_3, persisted.getLevel());
+        assertEquals(1, persisted.getPosition());
+        assertTrue(persisted.isWaiting());
+        assertEquals(1, ticketCount());
+    }
+
+    // ADR-0009: patient upsert keeps original created_at while updating mutable fields.
+    @Test
+    void patientUpsertPreservesCreatedAtAndUpdatesMutableFields() {
+        LocalDateTime originalCreatedAt = LocalDateTime.of(2026, 11, 12, 9, 30);
+        patients.save(
+                new Patient(
+                        "P-UPSERT",
+                        "101010",
+                        "Ana",
+                        "Gomez",
+                        TriageLevel.LEVEL_4,
+                        originalCreatedAt));
+
+        patients.save(
+                new Patient(
+                        "P-UPSERT",
+                        "202020",
+                        "Ana Maria",
+                        "Gomez Perez",
+                        TriageLevel.LEVEL_2,
+                        originalCreatedAt.plusHours(3)));
+
+        var row =
+                jdbc.sql(
+                                "SELECT document, first_name, last_name, triage_level, created_at"
+                                        + " FROM patient WHERE patient_id = :id")
+                        .param("id", "P-UPSERT")
+                        .query()
+                        .singleRow();
+
+        assertEquals("202020", row.get("document"));
+        assertEquals("Ana Maria", row.get("first_name"));
+        assertEquals("Gomez Perez", row.get("last_name"));
+        assertEquals(2, row.get("triage_level"));
+        assertEquals(
+                originalCreatedAt,
+                ((java.sql.Timestamp) row.get("created_at")).toLocalDateTime());
+    }
+
     /** Runs the calls at the same time; returns each result or the exception it threw. */
     private static List<Object> runConcurrently(List<Callable<Object>> calls) throws Exception {
         ExecutorService executor = Executors.newFixedThreadPool(calls.size());

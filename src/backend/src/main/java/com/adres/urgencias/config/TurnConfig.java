@@ -30,11 +30,10 @@ public class TurnConfig {
         return new WaitTimeManager(waitLimits);
     }
 
-    @Bean
-    PriorityQueueManager priorityQueueManager(
-            TicketRepository tickets, WaitTimeManager waitTimeManager) {
-        return new PriorityQueueManager(tickets, waitTimeManager);
-    }
+  @Bean
+  PriorityQueueManager priorityQueueManager(TicketRepository tickets, WaitTimeManager waitTimeManager, Clock clock) {
+    return new PriorityQueueManager(tickets, waitTimeManager, clock);
+  }
 
     @Bean
     TicketAssigner ticketAssigner(

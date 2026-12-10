@@ -20,15 +20,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * The Spring Data JDBC mapping of the entities matches the schema of the migrations, so that
- * repositories can be built on them. Skipped when Docker is not available.
+ * repositories can be built on them.
  */
-@Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest
-@Import(PostgresContainerConfiguration.class)
+@Import(EmbeddedPostgresConfiguration.class)
 class EntityMappingIntegrationTest {
 
     private static final LocalDateTime ARRIVAL = LocalDateTime.of(2026, 11, 12, 8, 30);

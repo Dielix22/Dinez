@@ -68,6 +68,40 @@ function stubBackEnd(
   return fetchMock;
 }
 
+/**
+ * Fake back end for the next-patient button. POST /api/tickets/next answers
+ * with `answer`; GET lists `before` until that call and `after` from then on.
+ */
+function stubCallNext(
+  answer: Response,
+  before: WaitingTicket[],
+  after: WaitingTicket[],
+) {
+  let called = false;
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+    if (init?.method === "POST" && url === "/api/tickets/next") {
+      called = true;
+      return Promise.resolve(answer);
+    }
+    return Promise.resolve(jsonResponse(200, called ? after : before));
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+/** 204 No Content: reading the body as JSON fails. */
+function noContentResponse(): Response {
+  return {
+    ok: true,
+    status: 204,
+    json: () => Promise.reject(new SyntaxError("Unexpected end of JSON input")),
+  } as Response;
+}
+
+function callNextButton() {
+  return screen.getByRole("button", { name: i18n.t("tickets.callNext") });
+}
+
 function fillAndSubmitForm(level: string) {
   fireEvent.change(screen.getByLabelText(i18n.t("tickets.patientId")), {
     target: { value: "P-1001" },
@@ -162,6 +196,78 @@ describe("TicketAssignmentPage", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       i18n.t("errors.PACIENTE_DUPLICADO"),
+    );
+  });
+
+  it("calls the next patient, says who it is and refreshes the queue", async () => {
+    const fetchMock = stubCallNext(
+      jsonResponse(200, WAITING_TICKET),
+      [WAITING_TICKET, NEW_TICKET],
+      [{ ...NEW_TICKET, position: 1 }],
+    );
+    render(<TicketAssignmentPage />);
+    await screen.findByText(WAITING_TICKET.ticketNumber);
+
+    fireEvent.click(callNextButton());
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      i18n.t("tickets.called", {
+        ticketNumber: "T3-014",
+        level: 3,
+        patientId: "P-0999",
+      }),
+    );
+    const table = screen.getByRole("table");
+    expect(await within(table).findByText("T3-015")).toBeVisible();
+    expect(within(table).queryByText("T3-014")).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith("/api/tickets/next", {
+      method: "POST",
+    });
+  });
+
+  it("says so when the queue emptied before the call", async () => {
+    stubCallNext(noContentResponse(), [WAITING_TICKET], []);
+    render(<TicketAssignmentPage />);
+    await screen.findByText(WAITING_TICKET.ticketNumber);
+
+    fireEvent.click(callNextButton());
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      i18n.t("tickets.nobodyToCall"),
+    );
+    expect(await screen.findByText(i18n.t("tickets.emptyQueue"))).toBeVisible();
+  });
+
+  it("lets staff call even when the queue is empty and explains the 204", async () => {
+    const fetchMock = stubCallNext(noContentResponse(), [], []);
+    render(<TicketAssignmentPage />);
+    await screen.findByText(i18n.t("tickets.emptyQueue"));
+
+    expect(callNextButton()).toBeEnabled();
+    fireEvent.click(callNextButton());
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      i18n.t("tickets.nobodyToCall"),
+    );
+    expect(fetchMock).toHaveBeenCalledWith("/api/tickets/next", {
+      method: "POST",
+    });
+  });
+
+  it("explains a connection failure when calling the next patient", async () => {
+    const fetchMock = stubCallNext(
+      jsonResponse(200, WAITING_TICKET),
+      [WAITING_TICKET],
+      [],
+    );
+    render(<TicketAssignmentPage />);
+    await screen.findByText(WAITING_TICKET.ticketNumber);
+    fetchMock.mockImplementationOnce(() => Promise.reject(new TypeError()));
+
+    fireEvent.click(callNextButton());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      i18n.t("errors.CONNECTION_ERROR"),
     );
   });
 });

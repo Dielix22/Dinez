@@ -106,4 +106,30 @@ class TicketControllerTest {
                 .andExpect(jsonPath("$[0].level").value(3))
                 .andExpect(jsonPath("$[0].position").value(3));
     }
+
+    @Test
+    void attendNextPatientAnswersOkWithTicket() throws Exception {
+        // Arrange
+        when(tickets.attendNextPatient()).thenReturn(java.util.Optional.of(TICKET));
+
+        // Act & Assert
+        mockMvc.perform(post("/api/tickets/next"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticketDate").value("2026-11-12"))
+                .andExpect(jsonPath("$.ticketNumber").value("T3-015"))
+                .andExpect(jsonPath("$.patientId").value("P-1001"))
+                .andExpect(jsonPath("$.level").value(3))
+                .andExpect(jsonPath("$.position").value(3))
+                .andExpect(jsonPath("$.arrivalTime").value("2026-11-12T15:00:00Z"));
+    }
+
+    @Test
+    void attendNextPatientAnswersNoContentWhenQueueIsEmpty() throws Exception {
+        // Arrange
+        when(tickets.attendNextPatient()).thenReturn(java.util.Optional.empty());
+
+        // Act & Assert
+        mockMvc.perform(post("/api/tickets/next"))
+                .andExpect(status().isNoContent());
+    }
 }
