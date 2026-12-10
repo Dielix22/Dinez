@@ -42,4 +42,14 @@ public class TicketController {
     public List<WaitingTicket> listWaitingTickets() {
         return tickets.listWaitingTickets();
     }
+    /**
+     * Temporary route (SCRUM-30) to attend the next patient in priority order. Answers 200 with
+     * the ticket or 204 when the queue is empty.
+     */
+    @PostMapping("/next")
+    public ResponseEntity<WaitingTicket> attendNextPatient() {
+        return tickets.attendNextPatient()
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
 }
