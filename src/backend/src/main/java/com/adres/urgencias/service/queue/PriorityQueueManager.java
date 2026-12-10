@@ -1,4 +1,3 @@
-
 package com.adres.urgencias.service.queue;
 
 import com.adres.urgencias.persistence.queue.repository.TicketRepository;
@@ -29,13 +28,13 @@ public class PriorityQueueManager {
   private final Clock clock;
 
   public PriorityQueueManager(
-    TicketRepository tickets,
-    WaitTimeManager waitTimeManager,
-    Clock clock) {
+      TicketRepository tickets,
+      WaitTimeManager waitTimeManager,
+      Clock clock) {
 
     if (tickets == null || waitTimeManager == null || clock == null) {
       throw new InvalidDataException(
-        "TicketRepository, WaitTimeManager and Clock must not be null");
+          "TicketRepository, WaitTimeManager and Clock must not be null");
     }
 
     this.tickets = tickets;
@@ -97,15 +96,15 @@ public class PriorityQueueManager {
 
       if (attempts >= MAX_RETIRE_ATTEMPTS) {
         throw new IllegalStateException(
-          "Unable to retire the next ticket after concurrent changes");
+            "Unable to retire the next ticket after concurrent changes");
       }
 
       LocalDateTime now = LocalDateTime.now(clock);
       Ticket selected = selectNextTicket(waitingTickets, now);
 
       long ticketId = selected.getTicketId()
-        .orElseThrow(() -> new IllegalStateException(
-          "Waiting ticket must have a stored ID"));
+          .orElseThrow(() -> new IllegalStateException(
+              "Waiting ticket must have a stored ID"));
 
       if (tickets.markAttended(ticketId, now)) {
         if (selected.isWaiting()) {
@@ -129,14 +128,14 @@ public class PriorityQueueManager {
    * preferring the most urgent triage level.
    */
   private Ticket selectNextTicket(
-    List<Ticket> waitingTickets,
-    LocalDateTime now) {
+      List<Ticket> waitingTickets,
+      LocalDateTime now) {
 
     Ticket selected = waitingTickets.getFirst();
     Duration maxExcess = Duration.ZERO;
 
     EnumSet<TriageLevel> checkedLevels =
-      EnumSet.noneOf(TriageLevel.class);
+        EnumSet.noneOf(TriageLevel.class);
 
     for (Ticket ticket : waitingTickets) {
       TriageLevel level = ticket.getLevel();
@@ -150,7 +149,7 @@ public class PriorityQueueManager {
 
       if (ticket.hasExceededLimit(limit, now)) {
         Duration waitingTime =
-          Duration.between(ticket.getArrivalTime(), now);
+            Duration.between(ticket.getArrivalTime(), now);
 
         Duration excess = waitingTime.minus(limit);
 
@@ -163,31 +162,29 @@ public class PriorityQueueManager {
     return selected;
   }
 
-
-/**
-     * Dequeues the highest-priority waiting ticket in triage-level and arrival order (BR-TRG-02;
-     * temporary SCRUM-30 before REQ-11 wait-limit override) and marks it as attended.
-     *
-     * @return the retired ticket, or empty if no patient is waiting
-     */
-    public java.util.Optional<Ticket> attendNext(java.time.LocalDateTime attendedAt) {
-        if (attendedAt == null) {
-            throw new InvalidDataException("Attended time must not be null");
-        }
-        for (Ticket candidate : tickets.findWaitingOrdered()) {
-            long ticketId =
-                    candidate
-                            .getTicketId()
-                            .orElseThrow(
-                                    () ->
-                                            new InvalidDataException(
-                                                    "Waiting ticket must have a persisted id"));
-            candidate.retire(attendedAt);
-            if (tickets.markAttended(ticketId, attendedAt)) {
-                return java.util.Optional.of(candidate);
-            }
-        }
-        return java.util.Optional.empty();
+  /**
+   * Dequeues the highest-priority waiting ticket in triage-level and arrival order (BR-TRG-02;
+   * temporary SCRUM-30 before REQ-11 wait-limit override) and marks it as attended.
+   *
+   * @return the retired ticket, or empty if no patient is waiting
+   */
+  public Optional<Ticket> attendNext(LocalDateTime attendedAt) {
+    if (attendedAt == null) {
+      throw new InvalidDataException("Attended time must not be null");
     }
+    for (Ticket candidate : tickets.findWaitingOrdered()) {
+      long ticketId =
+          candidate
+              .getTicketId()
+              .orElseThrow(
+                  () ->
+                      new InvalidDataException(
+                          "Waiting ticket must have a persisted id"));
+      candidate.retire(attendedAt);
+      if (tickets.markAttended(ticketId, attendedAt)) {
+        return Optional.of(candidate);
+      }
+    }
+    return Optional.empty();
+  }
 }
-
