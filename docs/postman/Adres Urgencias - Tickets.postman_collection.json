@@ -2,90 +2,357 @@
   "info": {
     "_postman_id": "18932033-b891-4328-8700-f6cac090f864",
     "name": "Adres Urgencias - Tickets",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_exporter_id": "60721908",
-    "_collection_link": "https://go.postman.co/collection/60721908-18932033-b891-4328-8700-f6cac090f864?source=collection_link"
+    "description": "System tests of the ticket API (presentation layer). Run the whole collection in order with the Collection Runner or Newman. Set baseUrl to the server to test.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "1. Register Normal Patient (Level 4 triage)",
+      "name": "1. Register normal patient (level 4) -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Unique id on every run, so the collection can be run again without a 409.",
+              "pm.collectionVariables.set(\"normalPatientId\", \"P-N-\" + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Answers 201 Created\", () => pm.response.to.have.status(201));",
+              "const ticket = pm.response.json();",
+              "pm.test(\"Returns a level 4 ticket number like T4-001\", () => {",
+              "  pm.expect(ticket.ticketNumber).to.match(/^T4-\\d{3}$/);",
+              "  pm.expect(ticket.level).to.eql(4);",
+              "  pm.expect(ticket.immediateCare).to.eql(false);",
+              "  pm.expect(ticket.position).to.be.at.least(1);",
+              "});",
+              "pm.collectionVariables.set(\"normalTicketNumber\", ticket.ticketNumber);"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
-        "header": [],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets"
+          ]
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\r\n  \"patientId\": \"P-2001\",\r\n  \"document\": \"10203040\",\r\n  \"firstName\": \"Ana\",\r\n  \"lastName\": \"Gomez\",\r\n  \"level\": 4\r\n}",
+          "raw": "{\n  \"patientId\": \"{{normalPatientId}}\",\n  \"document\": \"10203040\",\n  \"firstName\": \"Ana\",\n  \"lastName\": \"Gomez\",\n  \"level\": 4\n}",
           "options": {
             "raw": {
               "language": "json"
             }
           }
-        },
-        "url": {
-          "raw": "http://136.115.158.83:9999/api/tickets",
-          "protocol": "http",
-          "host": [
-            "136",
-            "115",
-            "158",
-            "83"
-          ],
-          "port": "9999",
-          "path": [
-            "api",
-            "tickets"
-          ]
         }
       },
       "response": []
     },
     {
-      "name": "2. Register Urgency Patient (Level 2 Triage)",
+      "name": "2. Register urgent patient (level 2) -> 201",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"urgentPatientId\", \"P-U-\" + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Answers 201 Created\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Returns a level 2 ticket number like T2-001\", () => {",
+              "  pm.expect(pm.response.json().ticketNumber).to.match(/^T2-\\d{3}$/);",
+              "});"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
-        "header": [],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets"
+          ]
+        },
         "body": {
           "mode": "raw",
-          "raw": "{\r\n  \"patientId\": \"P-2002\",\r\n  \"document\": \"50607080\",\r\n  \"firstName\": \"Carlos\",\r\n  \"lastName\": \"Ruiz\",\r\n  \"level\": 2\r\n\r\n\r\n}",
+          "raw": "{\n  \"patientId\": \"{{urgentPatientId}}\",\n  \"document\": \"50607080\",\n  \"firstName\": \"Carlos\",\n  \"lastName\": \"Ruiz\",\n  \"level\": 2\n}",
           "options": {
             "raw": {
               "language": "json"
             }
           }
-        },
-        "url": {
-          "raw": "http://136.115.158.83:9999/api/tickets",
-          "protocol": "http",
-          "host": [
-            "136",
-            "115",
-            "158",
-            "83"
-          ],
-          "port": "9999",
-          "path": [
-            "api",
-            "tickets"
-          ]
         }
       },
       "response": []
     },
     {
-      "name": "List waiting Queue",
+      "name": "3. Register the same patient again -> 409",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Answers 409 Conflict\", () => pm.response.to.have.status(409));",
+              "pm.test(\"Error code is PACIENTE_DUPLICADO\", () => {",
+              "  pm.expect(pm.response.json().code).to.eql(\"PACIENTE_DUPLICADO\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"patientId\": \"{{normalPatientId}}\",\n  \"document\": \"10203040\",\n  \"firstName\": \"Ana\",\n  \"lastName\": \"Gomez\",\n  \"level\": 4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "4. Register with an invalid triage level -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Answers 400 Bad Request\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Error code is DATOS_INVALIDOS\", () => {",
+              "  pm.expect(pm.response.json().code).to.eql(\"DATOS_INVALIDOS\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"patientId\": \"P-INVALID\",\n  \"document\": \"11111111\",\n  \"firstName\": \"Luis\",\n  \"lastName\": \"Diaz\",\n  \"level\": 9\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "5. Send a malformed body -> 400",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Answers 400 Bad Request\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Error code is DATOS_INVALIDOS\", () => {",
+              "  pm.expect(pm.response.json().code).to.eql(\"DATOS_INVALIDOS\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"patientId\": \"P-BAD\", \"level\": \"three\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "6. Register level 1 patient -> 200 immediate care",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"criticalPatientId\", \"P-C-\" + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Answers 200 OK\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Goes to immediate care without a ticket\", () => {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.immediateCare).to.eql(true);",
+              "  pm.expect(body.ticketNumber).to.eql(null);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"patientId\": \"{{criticalPatientId}}\",\n  \"document\": \"90807060\",\n  \"firstName\": \"Marta\",\n  \"lastName\": \"Lopez\",\n  \"level\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "7. List waiting queue -> 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Answers 200 OK\", () => pm.response.to.have.status(200));",
+              "const queue = pm.response.json();",
+              "pm.test(\"Contains the level 4 patient registered in step 1\", () => {",
+              "  const ids = queue.map(t => t.patientId);",
+              "  pm.expect(ids).to.include(pm.collectionVariables.get(\"normalPatientId\"));",
+              "});",
+              "pm.test(\"Does not contain the level 1 patient\", () => {",
+              "  const ids = queue.map(t => t.patientId);",
+              "  pm.expect(ids).to.not.include(pm.collectionVariables.get(\"criticalPatientId\"));",
+              "});",
+              "pm.test(\"Is ordered by level, then by position\", () => {",
+              "  for (let i = 1; i < queue.length; i++) {",
+              "    const a = queue[i - 1], b = queue[i];",
+              "    pm.expect(a.level < b.level || (a.level === b.level && a.position < b.position)).to.be.true;",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://136.115.158.83:9999/api/tickets",
-          "protocol": "http",
+          "raw": "{{baseUrl}}/api/tickets",
           "host": [
-            "136",
-            "115",
-            "158",
-            "83"
+            "{{baseUrl}}"
           ],
-          "port": "9999",
           "path": [
             "api",
             "tickets"
@@ -95,20 +362,147 @@
       "response": []
     },
     {
-      "name": "Attend Next Patient (SCRUM-30)",
+      "name": "8. Concurrent registrations -> one 201 and one 409, distinct numbers",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Fires all the registrations at once, without waiting for each answer.",
+              "const base = pm.variables.get(\"baseUrl\");",
+              "const stamp = Date.now();",
+              "const samePatient = \"P-SAME-\" + stamp;",
+              "const others = [1, 2, 3, 4, 5].map(i => \"P-PAR-\" + stamp + \"-\" + i);",
+              "pm.collectionVariables.set(\"samePatientId\", samePatient);",
+              "pm.collectionVariables.set(\"parallelPatientIds\", JSON.stringify(others));",
+              "const results = { same: [], others: [] };",
+              "const total = 2 + others.length;",
+              "let done = 0;",
+              "function register(patientId, bucket) {",
+              "  pm.sendRequest({",
+              "    url: base + \"/api/tickets\",",
+              "    method: \"POST\",",
+              "    header: { \"Content-Type\": \"application/json\" },",
+              "    body: { mode: \"raw\", raw: JSON.stringify({ patientId, document: \"12345678\", firstName: \"Test\", lastName: \"Concurrent\", level: 3 }) }",
+              "  }, (err, res) => {",
+              "    results[bucket].push(err ? { code: 0 } : { code: res.code, body: res.json() });",
+              "    if (++done === total) pm.collectionVariables.set(\"concurrentResults\", JSON.stringify(results));",
+              "  });",
+              "}",
+              "register(samePatient, \"same\");",
+              "register(samePatient, \"same\");",
+              "others.forEach(id => register(id, \"others\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const results = JSON.parse(pm.collectionVariables.get(\"concurrentResults\"));",
+              "const queue = pm.response.json();",
+              "pm.test(\"Same patient twice at once: one 201 and one 409\", () => {",
+              "  pm.expect(results.same.map(r => r.code).sort()).to.eql([201, 409]);",
+              "});",
+              "pm.test(\"Same patient appears only once in the queue\", () => {",
+              "  const id = pm.collectionVariables.get(\"samePatientId\");",
+              "  pm.expect(queue.filter(t => t.patientId === id).length).to.eql(1);",
+              "});",
+              "pm.test(\"Simultaneous patients of one level all get 201 and distinct ticket numbers\", () => {",
+              "  pm.expect(results.others.every(r => r.code === 201)).to.be.true;",
+              "  const numbers = results.others.map(r => r.body.ticketNumber);",
+              "  pm.expect(new Set(numbers).size).to.eql(numbers.length);",
+              "});",
+              "pm.collectionVariables.unset(\"concurrentResults\");"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets"
+          ]
+        },
+        "description": "The pre-request script sends several registrations at the same time; the main request then reads the queue."
+      },
+      "response": []
+    },
+    {
+      "name": "9. Attend next patient until the queue is empty -> 200 ... 204",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const calls = Number(pm.collectionVariables.get(\"nextCalls\") || 0) + 1;",
+              "pm.collectionVariables.set(\"nextCalls\", calls);",
+              "pm.test(\"Answers 200 with a ticket or 204 when the queue is empty\", () => {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "  pm.test(\"The attended ticket has a number\", () => {",
+              "    pm.expect(pm.response.json().ticketNumber).to.match(/^T[2-5]-\\d{3}$/);",
+              "  });",
+              "  // Same request again, at most 100 times, until the queue is empty.",
+              "  if (calls < 100) { pm.execution.setNextRequest(pm.info.requestName); }",
+              "} else {",
+              "  pm.collectionVariables.unset(\"nextCalls\");",
+              "}"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "header": [],
         "url": {
-          "raw": "http://136.115.158.83:9999/api/tickets/next",
-          "protocol": "http",
+          "raw": "{{baseUrl}}/api/tickets/next",
           "host": [
-            "136",
-            "115",
-            "158",
-            "83"
+            "{{baseUrl}}"
           ],
-          "port": "9999",
+          "path": [
+            "api",
+            "tickets",
+            "next"
+          ]
+        },
+        "description": "Calls itself again while the answer is 200 (works in the Collection Runner and Newman, not with the Send button). Warning: it attends every waiting patient of the server it points to."
+      },
+      "response": []
+    },
+    {
+      "name": "10. Attend next patient on an empty queue -> 204",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Answers 204 No Content\", () => pm.response.to.have.status(204));",
+              "pm.test(\"Body is empty\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets/next",
+          "host": [
+            "{{baseUrl}}"
+          ],
           "path": [
             "api",
             "tickets",
@@ -117,6 +511,13 @@
         }
       },
       "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
     }
   ]
 }
