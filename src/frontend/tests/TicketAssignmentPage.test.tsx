@@ -238,12 +238,20 @@ describe("TicketAssignmentPage", () => {
     expect(await screen.findByText(i18n.t("tickets.emptyQueue"))).toBeVisible();
   });
 
-  it("disables the call button while nobody is waiting", async () => {
-    stubCallNext(noContentResponse(), [], []);
+  it("lets staff call even when the queue is empty and explains the 204", async () => {
+    const fetchMock = stubCallNext(noContentResponse(), [], []);
     render(<TicketAssignmentPage />);
     await screen.findByText(i18n.t("tickets.emptyQueue"));
 
-    expect(callNextButton()).toBeDisabled();
+    expect(callNextButton()).toBeEnabled();
+    fireEvent.click(callNextButton());
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      i18n.t("tickets.nobodyToCall"),
+    );
+    expect(fetchMock).toHaveBeenCalledWith("/api/tickets/next", {
+      method: "POST",
+    });
   });
 
   it("explains a connection failure when calling the next patient", async () => {

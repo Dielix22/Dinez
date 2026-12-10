@@ -37,7 +37,7 @@ const EMPTY_FORM = {
 };
 
 interface Feedback {
-  severity: "success" | "info" | "warning" | "error";
+  severity: "success" | "warning" | "error";
   text: string;
 }
 
@@ -64,7 +64,7 @@ function toFeedback(assignment: TicketAssignment, t: TFunction): Feedback {
 
 function toCallFeedback(ticket: WaitingTicket | null, t: TFunction): Feedback {
   if (ticket === null) {
-    return { severity: "info", text: t("tickets.nobodyToCall") };
+    return { severity: "warning", text: t("tickets.nobodyToCall") };
   }
   return {
     severity: "success",
@@ -252,7 +252,7 @@ export default function TicketAssignmentPage() {
           <Button
             variant="contained"
             onClick={() => void handleCallNext()}
-            disabled={calling || queue.length === 0}
+            disabled={calling}
           >
             {calling ? t("tickets.calling") : t("tickets.callNext")}
           </Button>
