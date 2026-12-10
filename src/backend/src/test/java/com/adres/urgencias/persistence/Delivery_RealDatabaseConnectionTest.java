@@ -3,7 +3,6 @@ package com.adres.urgencias.persistence;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -21,17 +20,18 @@ import org.junit.jupiter.api.Test;
  * Persistence and constraints against the REAL test database of the course server (not the
  * embedded PostgreSQL of ADR-0010).
  *
- * <p>The server address is not committed: set {@code DB_TEST_HOST} (env variable or
- * {@code -DDB_TEST_HOST=...}). Without it the tests are skipped, so the CI and the other
- * developers are not blocked. Optional: {@code DB_TEST_PORT} (5432), {@code DB_TEST_NAME},
- * {@code DB_TEST_USER}, {@code DB_TEST_PASSWORD}. The credentials below are those of a test
- * database and may stay in clear text.
+ * <p>Connection settings are written in clear text on purpose: it is a test database. Each can
+ * still be overridden with an environment variable or a {@code -D} property ({@code
+ * DB_TEST_HOST}, {@code DB_TEST_PORT}, {@code DB_TEST_NAME}, {@code DB_TEST_USER}, {@code
+ * DB_TEST_PASSWORD}).
  *
  * <p>Each test works on its own unique patient and removes it afterwards, so the shared database
  * is left as it was found.
  */
 class Delivery_RealDatabaseConnectionTest {
 
+    private static final String DEFAULT_HOST = "34.69.97.140";
+    private static final String DEFAULT_PORT = "5432";
     private static final String DEFAULT_DB = "g1-team-3-db-test";
     private static final String DEFAULT_USER = "g1_team_3_user_test";
     private static final String DEFAULT_PASSWORD = "g1_team_3_user_test";
@@ -46,16 +46,13 @@ class Delivery_RealDatabaseConnectionTest {
 
     @BeforeAll
     static void connectAndPrepareSchema() throws SQLException {
-        String host = setting("DB_TEST_HOST", null);
-        assumeTrue(
-                host != null && !host.isBlank(),
-                "DB_TEST_HOST is not set: real database tests skipped");
+        String host = setting("DB_TEST_HOST", DEFAULT_HOST);
 
         url =
                 "jdbc:postgresql://%s:%s/%s"
                         .formatted(
                                 host,
-                                setting("DB_TEST_PORT", "5432"),
+                                setting("DB_TEST_PORT", DEFAULT_PORT),
                                 setting("DB_TEST_NAME", DEFAULT_DB));
         user = setting("DB_TEST_USER", DEFAULT_USER);
         password = setting("DB_TEST_PASSWORD", DEFAULT_PASSWORD);
