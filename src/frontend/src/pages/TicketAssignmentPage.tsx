@@ -116,7 +116,7 @@ export default function TicketAssignmentPage() {
   }
 
   return (
-    <Container maxWidth="md" sx={{ py: 4 }}>
+    <Container maxWidth="lg" sx={{ py: 4 }}>
       <Typography variant="h4" component="h1">
         {t("tickets.title")}
       </Typography>
@@ -124,125 +124,137 @@ export default function TicketAssignmentPage() {
         {t("tickets.subtitle")}
       </Typography>
 
-      <Paper variant="outlined" sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
-          {t("tickets.formTitle")}
-        </Typography>
-        <form onSubmit={handleSubmit} noValidate>
-          <Stack spacing={2}>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-              <TextField
-                fullWidth
-                autoFocus
-                name="patientId"
-                label={t("tickets.patientId")}
-                value={form.patientId}
-                onChange={handleChange}
-                autoComplete="off"
-              />
-              <TextField
-                fullWidth
-                name="document"
-                label={t("tickets.document")}
-                value={form.document}
-                onChange={handleChange}
-                autoComplete="off"
-              />
-            </Stack>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
-              <TextField
-                fullWidth
-                name="firstName"
-                label={t("tickets.firstName")}
-                value={form.firstName}
-                onChange={handleChange}
-                autoComplete="off"
-              />
-              <TextField
-                fullWidth
-                name="lastName"
-                label={t("tickets.lastName")}
-                value={form.lastName}
-                onChange={handleChange}
-                autoComplete="off"
-              />
-            </Stack>
-            <TextField
-              select
-              name="level"
-              label={t("tickets.level")}
-              value={form.level}
-              onChange={handleChange}
-              slotProps={{ select: { native: true } }}
-            >
-              {LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  {t(`tickets.levels.${level}`)}
-                </option>
-              ))}
-            </TextField>
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={submitting}
-              sx={{ alignSelf: "flex-start" }}
-            >
-              {submitting ? t("tickets.submitting") : t("tickets.submit")}
-            </Button>
-            {feedback && (
-              <Alert
-                severity={feedback.severity}
-                role={feedback.severity === "error" ? "alert" : "status"}
-              >
-                {feedback.text}
-              </Alert>
-            )}
-          </Stack>
-        </form>
-      </Paper>
+      <Stack
+        direction={{ xs: "column", md: "row" }}
+        spacing={3}
+        sx={{ alignItems: "flex-start" }}
+      >
+        <Stack spacing={3} sx={{ flex: 1, width: "100%" }}>
+          <Paper variant="outlined" sx={{ p: 3 }}>
+            <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+              {t("tickets.formTitle")}
+            </Typography>
+            <form onSubmit={handleSubmit} noValidate>
+              <Stack spacing={2}>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                  <TextField
+                    fullWidth
+                    autoFocus
+                    name="patientId"
+                    label={t("tickets.patientId")}
+                    value={form.patientId}
+                    onChange={handleChange}
+                    autoComplete="off"
+                  />
+                  <TextField
+                    fullWidth
+                    name="document"
+                    label={t("tickets.document")}
+                    value={form.document}
+                    onChange={handleChange}
+                    autoComplete="off"
+                  />
+                </Stack>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                  <TextField
+                    fullWidth
+                    name="firstName"
+                    label={t("tickets.firstName")}
+                    value={form.firstName}
+                    onChange={handleChange}
+                    autoComplete="off"
+                  />
+                  <TextField
+                    fullWidth
+                    name="lastName"
+                    label={t("tickets.lastName")}
+                    value={form.lastName}
+                    onChange={handleChange}
+                    autoComplete="off"
+                  />
+                </Stack>
+                <TextField
+                  select
+                  name="level"
+                  label={t("tickets.level")}
+                  value={form.level}
+                  onChange={handleChange}
+                  slotProps={{ select: { native: true } }}
+                >
+                  {LEVELS.map((level) => (
+                    <option key={level} value={level}>
+                      {t(`tickets.levels.${level}`)}
+                    </option>
+                  ))}
+                </TextField>
+                <Button
+                  type="submit"
+                  variant="contained"
+                  disabled={submitting}
+                  sx={{ alignSelf: "flex-start" }}
+                >
+                  {submitting ? t("tickets.submitting") : t("tickets.submit")}
+                </Button>
+                {feedback && (
+                  <Alert
+                    severity={feedback.severity}
+                    role={feedback.severity === "error" ? "alert" : "status"}
+                  >
+                    {feedback.text}
+                  </Alert>
+                )}
+              </Stack>
+            </form>
+          </Paper>
 
-      <AttendNextPatient onAttended={loadQueue} />
+          <AttendNextPatient onAttended={loadQueue} />
+        </Stack>
 
-      <Paper variant="outlined" sx={{ p: 3 }}>
-        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
-          {t("tickets.queueTitle")}
-        </Typography>
-        {queueError && <Alert severity="error">{queueError}</Alert>}
-        {!queueError && loading && (
-          <Typography color="text.secondary">{t("tickets.loading")}</Typography>
-        )}
-        {!queueError && !loading && queue.length === 0 && (
-          <Typography color="text.secondary">
-            {t("tickets.emptyQueue")}
+        <Paper variant="outlined" sx={{ p: 3, flex: 1, width: "100%" }}>
+          <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
+            {t("tickets.queueTitle")}
           </Typography>
-        )}
-        {queue.length > 0 && (
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>{t("tickets.columns.ticketNumber")}</TableCell>
-                  <TableCell>{t("tickets.columns.level")}</TableCell>
-                  <TableCell>{t("tickets.columns.position")}</TableCell>
-                  <TableCell>{t("tickets.columns.patientId")}</TableCell>
-                  <TableCell>{t("tickets.columns.arrivalTime")}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {queue.map((ticket) => (
-                  <TableRow key={`${ticket.ticketDate}-${ticket.ticketNumber}`}>
-                    <TableCell>{ticket.ticketNumber}</TableCell>
-                    <TableCell>{ticket.level}</TableCell>
-                    <TableCell>{ticket.position}</TableCell>
-                    <TableCell>{ticket.patientId}</TableCell>
-                    <TableCell>{formatArrival(ticket.arrivalTime)}</TableCell>
+          {queueError && <Alert severity="error">{queueError}</Alert>}
+          {!queueError && loading && (
+            <Typography color="text.secondary">
+              {t("tickets.loading")}
+            </Typography>
+          )}
+          {!queueError && !loading && queue.length === 0 && (
+            <Typography color="text.secondary">
+              {t("tickets.emptyQueue")}
+            </Typography>
+          )}
+          {queue.length > 0 && (
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    <TableCell>{t("tickets.columns.ticketNumber")}</TableCell>
+                    <TableCell>{t("tickets.columns.level")}</TableCell>
+                    <TableCell>{t("tickets.columns.position")}</TableCell>
+                    <TableCell>{t("tickets.columns.patientId")}</TableCell>
+                    <TableCell>{t("tickets.columns.arrivalTime")}</TableCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </Paper>
+                </TableHead>
+                <TableBody>
+                  {queue.map((ticket) => (
+                    <TableRow
+                      key={`${ticket.ticketDate}-${ticket.ticketNumber}`}
+                    >
+                      <TableCell>{ticket.ticketNumber}</TableCell>
+                      <TableCell>{ticket.level}</TableCell>
+                      <TableCell>{ticket.position}</TableCell>
+                      <TableCell>{ticket.patientId}</TableCell>
+                      <TableCell>{formatArrival(ticket.arrivalTime)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </Paper>
+      </Stack>
     </Container>
   );
 }
