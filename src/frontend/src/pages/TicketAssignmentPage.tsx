@@ -16,7 +16,12 @@ import {
 import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { assignTicket, listWaitingTickets, toApiError } from "../api/tickets";
+import {
+  assignTicket,
+  attendNextPatient,
+  listWaitingTickets,
+  toApiError,
+} from "../api/tickets";
 import type { TicketAssignment, WaitingTicket } from "../api/tickets";
 import { DATE_LOCALE, errorMessage } from "../i18n";
 
@@ -57,9 +62,24 @@ function toFeedback(assignment: TicketAssignment, t: TFunction): Feedback {
   };
 }
 
+function toCallFeedback(ticket: WaitingTicket | null, t: TFunction): Feedback {
+  if (ticket === null) {
+    return { severity: "warning", text: t("tickets.nobodyToCall") };
+  }
+  return {
+    severity: "success",
+    text: t("tickets.called", {
+      ticketNumber: ticket.ticketNumber,
+      level: ticket.level,
+      patientId: ticket.patientId,
+    }),
+  };
+}
+
 /**
  * REQ-04: plays the role of Triage. It sends a patient and a triage level to
  * the ticket assigner and shows the assigned ticket and the waiting queue.
+ * SCRUM-28: it also calls the next patient, which leaves the queue.
  */
 export default function TicketAssignmentPage() {
   const { t } = useTranslation();
@@ -69,6 +89,8 @@ export default function TicketAssignmentPage() {
   const [queue, setQueue] = useState<WaitingTicket[]>([]);
   const [loading, setLoading] = useState(true);
   const [queueError, setQueueError] = useState<string | null>(null);
+  const [calling, setCalling] = useState(false);
+  const [callFeedback, setCallFeedback] = useState<Feedback | null>(null);
 
   async function loadQueue() {
     try {
@@ -109,6 +131,22 @@ export default function TicketAssignmentPage() {
       });
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleCallNext() {
+    setCalling(true);
+    setCallFeedback(null);
+    try {
+      setCallFeedback(toCallFeedback(await attendNextPatient(), t));
+      await loadQueue();
+    } catch (error) {
+      setCallFeedback({
+        severity: "error",
+        text: errorMessage(toApiError(error).code),
+      });
+    } finally {
+      setCalling(false);
     }
   }
 
@@ -199,9 +237,35 @@ export default function TicketAssignmentPage() {
       </Paper>
 
       <Paper variant="outlined" sx={{ p: 3 }}>
-        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>
-          {t("tickets.queueTitle")}
-        </Typography>
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          spacing={2}
+          sx={{
+            mb: 2,
+            justifyContent: "space-between",
+            alignItems: { xs: "flex-start", sm: "center" },
+          }}
+        >
+          <Typography variant="h6" component="h2">
+            {t("tickets.queueTitle")}
+          </Typography>
+          <Button
+            variant="contained"
+            onClick={() => void handleCallNext()}
+            disabled={calling}
+          >
+            {calling ? t("tickets.calling") : t("tickets.callNext")}
+          </Button>
+        </Stack>
+        {callFeedback && (
+          <Alert
+            severity={callFeedback.severity}
+            role={callFeedback.severity === "error" ? "alert" : "status"}
+            sx={{ mb: 2 }}
+          >
+            {callFeedback.text}
+          </Alert>
+        )}
         {queueError && <Alert severity="error">{queueError}</Alert>}
         {!queueError && loading && (
           <Typography color="text.secondary">{t("tickets.loading")}</Typography>
