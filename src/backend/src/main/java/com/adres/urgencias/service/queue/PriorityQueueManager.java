@@ -180,8 +180,8 @@ public class PriorityQueueManager {
                   () ->
                       new InvalidDataException(
                           "Waiting ticket must have a persisted id"));
-      candidate.retire(attendedAt);
       if (tickets.markAttended(ticketId, attendedAt)) {
+        candidate.retire(attendedAt);
         return Optional.of(candidate);
       }
     }
